@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blackridge: the book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
+<style>
+  /* The story before the game, as a book of eight pages that turn. Pictures: trailer/pages/01.png to 08.png (see BRIEF.md).
+     A page with no picture yet shows what the picture will be, so the book can be read before the art exists. */
+  :root { --night: #0b0a09; --cover: #17130f; --paper: #e7dec9; --paper-edge: #cfc3a8; --ink: #15110d; --amber: #f0a030; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--night); color: var(--paper); overflow: hidden;
+    font-family: 'Cormorant Garamond', Georgia, serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; perspective: 2400px; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  /* a page is 2 wide by 3 tall: the picture (7 by 9) on top, the line of text under it */
+  .book { position: relative; height: min(90vh, 144vw); aspect-ratio: 2 / 3; }
+  .page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--paper);
+    background-image: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(120, 96, 60, .22));
+    transform-origin: left center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    transition: transform 1.15s cubic-bezier(.35, .05, .2, 1); box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
+  .page::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.15s;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0) 60%); }
+  .page.turned { transform: rotateY(-118deg); pointer-events: none; }
+  .page.turned::after { opacity: 1; }
+  .pic { position: relative; margin: 4.5% 4.5% 0; aspect-ratio: 7 / 9; background: var(--ink); overflow: hidden; }
+  .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pic .todo { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: .9em; padding: 12%;
+    color: var(--paper-edge); font-size: clamp(13px, 2.3vh, 21px); line-height: 1.35; text-align: center; }
+  .pic .todo b { font-weight: 500; letter-spacing: .28em; text-transform: uppercase; font-size: .72em; color: var(--amber); }
+  .cap { flex: 1; display: grid; place-items: center; padding: 0 9%; text-align: center; color: var(--ink);
+    font-style: italic; font-weight: 500; font-size: clamp(17px, 3.3vh, 31px); line-height: 1.2; }
+  .page.dark { background: var(--cover); background-image: radial-gradient(90% 70% at 50% 45%, rgba(240, 160, 48, .10), transparent 70%);
+    align-items: center; justify-content: center; text-align: center; gap: 5%; padding: 10%; }
+  .dark h1 { margin: 0; font-weight: 500; letter-spacing: .3em; margin-right: -.3em; color: var(--amber); font-size: clamp(22px, 5.4vh, 50px); }
+  .dark p { margin: 0; font-style: italic; color: var(--paper-edge); font-size: clamp(15px, 2.7vh, 25px); }
+  .dark button, .dark a { font: inherit; font-size: clamp(14px, 2.4vh, 22px); letter-spacing: .2em; text-transform: uppercase; text-decoration: none;
+    color: var(--amber); background: none; border: 1px solid rgba(240, 160, 48, .6); padding: .7em 1.4em; cursor: pointer; }
+  .dark button:hover, .dark a:hover, .dark button:focus-visible, .dark a:focus-visible { background: rgba(240, 160, 48, .12); outline: none; }
+  .hint { position: fixed; left: 0; right: 0; bottom: calc(8px + env(safe-area-inset-bottom)); text-align: center; color: #6f6656;
+    font-size: 14px; letter-spacing: .08em; pointer-events: none; }
+  .clean .hint { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .page, .page::after { transition: opacity .4s; }
+    .page.turned { transform: none; opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="stage"><div class="book" id="book" aria-live="polite"></div></div>
+<div class="hint" id="hint">Tap or press → to turn the page · ← to go back · M for the bell</div>
+<script>
+(function () {
+  'use strict';
+  // what each picture shows (also the text read out for it), and the line under it
+  const PAGES = [
+    { pic: 'A one-room house at night. A bare table with empty bowls. A mother and two children as dark shapes around one candle.', cap: 'The third winter of the Long Hunger.' },
+    { pic: 'The father at the door, seen from behind, a lamp in his hand. A child\u2019s small hand holds the edge of his coat.', cap: 'So father went to the hill.' },
+    { pic: 'The hill at night. A timber headframe with a bell at the top. A line of men waiting below it, each with a lamp.', cap: 'Under the hill, something hums.' },
+    { pic: 'An iron hatch in the ground, open. A thin line of amber light comes up from inside. Boots at its edge.', cap: 'The hatch opens when it wants. Nobody knows for how long.' },
+    { pic: 'The father deep below, alone in a small circle of lamp light. Amber glows in the rock in front of him.', cap: 'What glows down there buys one more day.' },
+    { pic: 'A rock wall by the hatch, covered in scratched names. One lamp left on the ground under it.', cap: 'More go down than come up.' },
+    { pic: 'The bell, its rope hanging still. Below it, small, the house: the family at the window, listening.', cap: 'When the bell rings, whoever is below stays below.' },
+    { pic: 'The door of the house opening at dawn. A man in the doorway, seen from inside as a dark shape, a small amber glow in his hand.', cap: 'That day, they ate. Tomorrow he goes down again.' },
+  ];
+  const q = new URLSearchParams(location.search);
+  const auto = q.get('auto') !== '0';                       // pages turn by themselves unless ?auto=0
+  const secs = Math.max(2, Number(q.get('secs')) || 6);     // seconds a page stays (?secs=5)
+  if (q.get('clean') === '1') document.body.classList.add('clean');   // ?clean=1 hides the hint line, for recording a video
+
+  const book = document.getElementById('book');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const sheets = [];
+
+  const cover = el('section', 'page dark');
+  cover.append(el('h1', '', 'BLACKRIDGE'), el('p', '', 'One family, one winter. A story in eight pages.'));
+  const open = el('button', '', 'Open the book'); open.type = 'button'; cover.append(open);
+  sheets.push(cover);
+
+  PAGES.forEach((p, i) => {
+    const s = el('section', 'page');
+    const pic = el('div', 'pic');
+    const n = String(i + 1).padStart(2, '0');
+    const img = new Image(); img.alt = p.pic; img.decoding = 'async';
+    const tries = ['pages/' + n + '.png', 'pages/' + n + '.webp', 'pages/' + n + '.jpg'];
+    img.onerror = () => {
+      if (tries.length) { img.src = tries.shift(); return; }
+      img.remove();                                         // no picture yet: say what it will be
+      const t = el('div', 'todo'); t.append(el('b', '', 'Page ' + (i + 1) + ' · picture to come'), el('span', '', p.pic)); pic.append(t);
+    };
+    img.src = tries.shift();
+    pic.append(img);
+    s.append(pic, el('div', 'cap', p.cap));
+    sheets.push(s);
+  });
+
+  const end = el('section', 'page dark');
+  end.append(el('h1', '', 'BLACKRIDGE'), el('p', '', 'A real Bitcoin block rings the bell. Be out before it does.'));
+  const go = el('a', '', 'Go down'); go.href = '../3d/'; end.append(go);
+  sheets.push(end);
+
+  sheets.forEach((s, i) => { s.style.zIndex = String(sheets.length - i); book.append(s); });
+
+  // the bell: the recording One Bell uses, rung once on the page about the bell
+  const bell = new Audio('../onebell/assets/sounds/bell.mp3'); bell.preload = 'auto';
+  let muted = false, bellRung = false;
+  const BELL_PAGE = 7;
+
+  let at = 0, timer = null;
+  function show(i) {
+    at = Math.max(0, Math.min(sheets.length - 1, i));
+    sheets.forEach((s, k) => { s.classList.toggle('turned', k < at); s.setAttribute('aria-hidden', k === at ? 'false' : 'true'); });
+    if (at === BELL_PAGE && !bellRung && !muted) { bellRung = true; try { bell.currentTime = 0; const p = bell.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    if (at < BELL_PAGE) bellRung = false;
+    clearTimeout(timer);
+    if (auto && running && at > 0 && at < sheets.length - 1) timer = setTimeout(() => show(at + 1), secs * 1000);
+  }
+  let running = false;
+  function next() { if (at === 0) running = true; show(at + 1); }
+  function back() { running = false; show(at - 1); }      // going back stops the pages turning by themselves
+
+  open.addEventListener('click', (e) => { e.stopPropagation(); next(); });
+  go.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', (e) => { if (at === 0) return; if (e.clientX < innerWidth * 0.3) back(); else if (at < sheets.length - 1) next(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowRight' || e.code === 'Space' || e.code === 'Enter') { if (at < sheets.length - 1) { e.preventDefault(); next(); } }
+    else if (e.code === 'ArrowLeft') back();
+    else if (e.code === 'KeyM') { muted = !muted; if (muted) bell.pause(); }
+  });
+  show(0);
+})();
+</script>
+</body>
+</html>
