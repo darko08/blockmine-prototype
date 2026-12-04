@@ -8,42 +8,69 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
 <style>
   /* The story before the game, as a book of eight pages that turn. Pictures: trailer/pages/01.png to 08.png (see BRIEF.md).
+     On a wide screen the book lies open: the picture on the left page, the words on the right, and the right page turns over the spine.
+     On an upright screen each page carries its picture above its words, and the whole page turns.
      A page with no picture yet shows what the picture will be, so the book can be read before the art exists. */
-  :root { --night: #0b0a09; --cover: #17130f; --paper: #e7dec9; --paper-edge: #cfc3a8; --ink: #15110d; --amber: #f0a030; }
+  :root { --night: #0b0a09; --cover: #17130f; --paper: #e7dec9; --paper-edge: #cfc3a8; --ink: #15110d; --amber: #f0a030; --turn: 1.15s; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; background: var(--night); color: var(--paper); overflow: hidden;
     font-family: 'Cormorant Garamond', Georgia, serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  .stage { position: fixed; inset: 0; display: grid; place-items: center; perspective: 2400px; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-  /* a page is 2 wide by 3 tall: the picture (7 by 9) on top, the line of text under it */
-  .book { position: relative; height: min(90vh, 144vw); aspect-ratio: 2 / 3; }
-  .page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--paper);
-    background-image: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(120, 96, 60, .22));
-    transform-origin: left center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-    transition: transform 1.15s cubic-bezier(.35, .05, .2, 1); box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
-  .page::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.15s;
-    background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0) 60%); }
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; perspective: 2600px; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+
+  /* upright: one page, 2 wide by 3 tall */
+  .book { position: relative; height: min(92vh, 147vw); aspect-ratio: 2 / 3; --u: min(0.92vh, 1.47vw); }   /* --u is a hundredth of the page height */
+  .page { position: absolute; inset: 0; display: flex; flex-direction: column; transform-origin: left center;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform var(--turn) cubic-bezier(.35, .05, .2, 1), opacity .5s; }
+  .left, .right { background: var(--paper); background-image: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(120, 96, 60, .2)); }
+  .left { flex: 0 0 auto; display: grid; place-items: center; padding: calc(var(--u) * 3) 0 0; }
+  .right { flex: 1; display: flex; align-items: center; padding: 0 9% calc(var(--u) * 1.5); min-height: 0; }
+  .page { box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
   .page.turned { transform: rotateY(-118deg); pointer-events: none; }
-  .page.turned::after { opacity: 1; }
-  .pic { position: relative; margin: 4.5% 4.5% 0; aspect-ratio: 7 / 9; background: var(--ink); overflow: hidden; }
+  .pic { position: relative; height: calc(var(--u) * 60); aspect-ratio: 7 / 9; background: var(--ink); overflow: hidden; }
   .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .pic .todo { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: .9em; padding: 12%;
-    color: var(--paper-edge); font-size: clamp(13px, 2.3vh, 21px); line-height: 1.35; text-align: center; }
+    color: var(--paper-edge); font-size: calc(var(--u) * 2.3); line-height: 1.35; text-align: center; }
   .pic .todo b { font-weight: 500; letter-spacing: .28em; text-transform: uppercase; font-size: .72em; color: var(--amber); }
-  .cap { flex: 1; display: grid; place-items: center; padding: 0 9%; text-align: center; color: var(--ink);
-    font-style: italic; font-weight: 500; font-size: clamp(17px, 3.3vh, 31px); line-height: 1.2; }
+  .text { margin: 0; color: var(--ink); font-weight: 500; font-size: max(14.5px, calc(var(--u) * 2.72)); line-height: 1.27; text-align: left; hyphens: manual; }
+  .text::first-letter { font-size: 2.5em; line-height: .8; float: left; padding: .06em .08em 0 0; font-weight: 600; }
+
   .page.dark { background: var(--cover); background-image: radial-gradient(90% 70% at 50% 45%, rgba(240, 160, 48, .10), transparent 70%);
-    align-items: center; justify-content: center; text-align: center; gap: 5%; padding: 10%; }
-  .dark h1 { margin: 0; font-weight: 500; letter-spacing: .3em; margin-right: -.3em; color: var(--amber); font-size: clamp(22px, 5.4vh, 50px); }
-  .dark p { margin: 0; font-style: italic; color: var(--paper-edge); font-size: clamp(15px, 2.7vh, 25px); }
-  .dark button, .dark a { font: inherit; font-size: clamp(14px, 2.4vh, 22px); letter-spacing: .2em; text-transform: uppercase; text-decoration: none;
+    align-items: center; justify-content: center; text-align: center; gap: calc(var(--u) * 4); padding: 10%; }
+  .dark h1 { margin: 0; font-weight: 500; letter-spacing: .3em; margin-right: -.3em; color: var(--amber); font-size: calc(var(--u) * 5.2); }
+  .dark p { margin: 0; max-width: 26em; font-style: italic; color: var(--paper-edge); font-size: calc(var(--u) * 2.7); line-height: 1.3; }
+  .dark button, .dark a { font: inherit; font-size: calc(var(--u) * 2.3); letter-spacing: .2em; text-transform: uppercase; text-decoration: none;
     color: var(--amber); background: none; border: 1px solid rgba(240, 160, 48, .6); padding: .7em 1.4em; cursor: pointer; }
   .dark button:hover, .dark a:hover, .dark button:focus-visible, .dark a:focus-visible { background: rgba(240, 160, 48, .12); outline: none; }
-  .hint { position: fixed; left: 0; right: 0; bottom: calc(8px + env(safe-area-inset-bottom)); text-align: center; color: #6f6656;
-    font-size: 14px; letter-spacing: .08em; pointer-events: none; }
+
+  /* wide: the open book, two pages of 3 by 4 side by side */
+  @media (min-aspect-ratio: 5/4) {
+    .book { height: min(88vh, 62vw); aspect-ratio: 3 / 2; --u: min(0.88vh, 0.62vw); }
+    .page { flex-direction: row; box-shadow: none; }
+    .page.turned { transform: none; }
+    .left, .right { flex: 0 0 50%; height: 100%; box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
+    .left { padding: 0; transition: opacity .45s; transition-delay: 0s;
+      background-image: linear-gradient(90deg, transparent 88%, rgba(60, 44, 24, .28)), radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(120, 96, 60, .2)); }
+    .right { padding: 0 6%; transform-origin: left center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      transition: transform var(--turn) cubic-bezier(.35, .05, .2, 1);
+      background-image: linear-gradient(90deg, rgba(60, 44, 24, .3), transparent 12%), radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(120, 96, 60, .2)); }
+    .page.turned .right { transform: rotateY(-180deg); }
+    .page.turned .left { opacity: 0; transition-delay: calc(var(--turn) * .45); }
+    .pic { height: calc(var(--u) * 86); }
+    .text { font-size: calc(var(--u) * 4.25); line-height: 1.3; }
+    .page.dark { flex-direction: column; box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
+    .page.dark.turned { opacity: 0; }
+    .dark h1 { font-size: calc(var(--u) * 7.5); }
+    .dark p { font-size: calc(var(--u) * 3.6); }
+    .dark button, .dark a { font-size: calc(var(--u) * 2.9); }
+  }
+
+  .hint { position: fixed; left: 0; right: 0; bottom: calc(6px + env(safe-area-inset-bottom)); text-align: center; color: #6f6656;
+    font-size: 13px; letter-spacing: .06em; pointer-events: none; padding: 0 8px; }
   .clean .hint { display: none; }
   @media (prefers-reduced-motion: reduce) {
-    .page, .page::after { transition: opacity .4s; }
-    .page.turned { transform: none; opacity: 0; }
+    .page, .right { transition: opacity .4s !important; }
+    .page.turned, .page.turned .right { transform: none !important; }
+    .page.turned { opacity: 0; }
   }
 </style>
 </head>
@@ -53,34 +80,42 @@
 <script>
 (function () {
   'use strict';
-  // what each picture shows (also the text read out for it), and the line under it
+  // what each picture shows (also the text read out for it), and the words on its page
   const PAGES = [
-    { pic: 'A one-room house at night. A bare table with empty bowls. A mother and two children as dark shapes around one candle.', cap: 'The third winter of the Long Hunger.' },
-    { pic: 'The father at the door, seen from behind, a lamp in his hand. A child\u2019s small hand holds the edge of his coat.', cap: 'So father went to the hill.' },
-    { pic: 'The hill at night. A timber headframe with a bell at the top. A line of men waiting below it, each with a lamp.', cap: 'Under the hill, something hums.' },
-    { pic: 'An iron hatch in the ground, open. A thin line of amber light comes up from inside. Boots at its edge.', cap: 'The hatch opens when it wants. Nobody knows for how long.' },
-    { pic: 'The father deep below, alone in a small circle of lamp light. Amber glows in the rock in front of him.', cap: 'What glows down there buys one more day.' },
-    { pic: 'A rock wall by the hatch, covered in scratched names. One lamp left on the ground under it.', cap: 'More go down than come up.' },
-    { pic: 'The bell, its rope hanging still. Below it, small, the house: the family at the window, listening.', cap: 'When the bell rings, whoever is below stays below.' },
-    { pic: 'The door of the house opening at dawn. A man in the doorway, seen from inside as a dark shape, a small amber glow in his hand.', cap: 'That day, they ate. Tomorrow he goes down again.' },
+    { pic: 'A one-room house at night. A bare table with empty bowls. A mother and a child as dark shapes around one candle.',
+      text: 'The winter I turned seven was the third winter of the Long Hunger, and by then nobody in Blackridge called it that anymore. You don’t name a thing that sits at your table every night. My mother set out the bowls anyway. She said a table without bowls was a table that had given up.' },
+    { pic: 'The father at the door, seen from behind, a lamp in his hand. A child stands close against his coat.',
+      text: 'My father bought the lamp from the Order that morning. They were glad to sell it. They would have sold him two. I held on to his coat at the door, not because I understood, but because I didn’t. He never told me to let go. I have thought about that most days since.' },
+    { pic: 'The hill. A timber headframe with a bell at the top. Men waiting below it with lamps, seen from behind.',
+      text: 'There is a hill above the town where the sheep won’t graze. Put your ear to the ground up there and you’ll hear why: a hum, low and patient, like something very large breathing in its sleep. The men stood in line under the bell and nobody talked. What was there to say? They all knew the arithmetic.' },
+    { pic: 'An iron hatch in the frozen ground, open. Amber light comes up from inside. Boots at its edge.',
+      text: 'The hatch is iron, and older than the town, and it opens when it wants to. Nobody has ever learned for how long. You sit on the edge with your boots over the dark, the way you’d sit on a dock in summer, and the light that comes up is the colour of honey. That’s the cruel part. It’s beautiful.' },
+    { pic: 'The father deep below, alone, seen from behind with his lamp. Amber glows in the rock ahead of him.',
+      text: 'Down there the rock glows where the amber runs, and every piece of it is a day your family eats. One more piece is one more day. You can do that sum in your sleep, and men do, and that’s when the mine has them. My father was a careful man. Careful men go one level deeper too.' },
+    { pic: 'A rock wall covered in scratches and tally marks. One lamp left burning on the ground under it.',
+      text: 'By the entrance there is a wall where the first miners scratched their names, in case they didn’t come back. It was a short list once. Now you have to hunt for a bare patch. Sometimes a lamp is left burning underneath, and nobody asks whose. More go down than come up. I told you. Everyone knows the arithmetic.' },
+    { pic: 'The bell, its rope hanging still. A man of the Order stands below it. A family walks toward a hut with one lit window.',
+      text: 'Nobody rings the bell. I want you to understand that. A man from the Order stands under it with his ledger, but the rope never moves. It rings when the mine has had enough, and whoever is still below stays below. We walked home with our heads down that night, listening so hard our ears hurt.' },
+    { pic: 'The door of the hut open to pale light. The father in the doorway, seen from behind. The children behind him, watching.',
+      text: 'He came home. I’ll tell you that now, since you’ve been decent enough to read this far. He came home with one piece of amber, and that day we ate. In the morning he stood in the doorway again, looking at the hill, and we watched his back. That’s how it starts, you see. It always works the first time.' },
   ];
   const q = new URLSearchParams(location.search);
   const auto = q.get('auto') !== '0';                       // pages turn by themselves unless ?auto=0
-  const secs = Math.max(2, Number(q.get('secs')) || 6);     // seconds a page stays (?secs=5)
+  const fixedSecs = Number(q.get('secs')) || 0;             // ?secs=8 gives every page the same time; without it a page stays as long as its words take to read
   if (q.get('clean') === '1') document.body.classList.add('clean');   // ?clean=1 hides the hint line, for recording a video
 
   const book = document.getElementById('book');
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const sheets = [];
+  const sheets = [], stay = [];
 
   const cover = el('section', 'page dark');
   cover.append(el('h1', '', 'BLACKRIDGE'), el('p', '', 'One family, one winter. A story in eight pages.'));
   const open = el('button', '', 'Open the book'); open.type = 'button'; cover.append(open);
-  sheets.push(cover);
+  sheets.push(cover); stay.push(0);
 
   PAGES.forEach((p, i) => {
     const s = el('section', 'page');
-    const pic = el('div', 'pic');
+    const left = el('div', 'left'), right = el('div', 'right'), pic = el('div', 'pic');
     const n = String(i + 1).padStart(2, '0');
     const img = new Image(); img.alt = p.pic; img.decoding = 'async';
     const tries = ['pages/' + n + '.png', 'pages/' + n + '.webp', 'pages/' + n + '.jpg'];
@@ -90,15 +125,17 @@
       const t = el('div', 'todo'); t.append(el('b', '', 'Page ' + (i + 1) + ' · picture to come'), el('span', '', p.pic)); pic.append(t);
     };
     img.src = tries.shift();
-    pic.append(img);
-    s.append(pic, el('div', 'cap', p.cap));
+    pic.append(img); left.append(pic); right.append(el('p', 'text', p.text));
+    s.append(left, right);
     sheets.push(s);
+    stay.push(fixedSecs || Math.max(6, 3 + p.text.split(/\s+/).length * 0.3));
   });
 
   const end = el('section', 'page dark');
-  end.append(el('h1', '', 'BLACKRIDGE'), el('p', '', 'A real Bitcoin block rings the bell. Be out before it does.'));
+  end.append(el('h1', '', 'BLACKRIDGE'),
+    el('p', '', 'I am older now than my father was that winter. The hatch is still open. And the bell is real: it rings when the next Bitcoin block lands, and nobody on earth knows when.'));
   const go = el('a', '', 'Go down'); go.href = '../3d/'; end.append(go);
-  sheets.push(end);
+  sheets.push(end); stay.push(0);
 
   sheets.forEach((s, i) => { s.style.zIndex = String(sheets.length - i); book.append(s); });
 
@@ -107,16 +144,15 @@
   let muted = false, bellRung = false;
   const BELL_PAGE = 7;
 
-  let at = 0, timer = null;
+  let at = 0, timer = null, running = false;
   function show(i) {
     at = Math.max(0, Math.min(sheets.length - 1, i));
     sheets.forEach((s, k) => { s.classList.toggle('turned', k < at); s.setAttribute('aria-hidden', k === at ? 'false' : 'true'); });
     if (at === BELL_PAGE && !bellRung && !muted) { bellRung = true; try { bell.currentTime = 0; const p = bell.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     if (at < BELL_PAGE) bellRung = false;
     clearTimeout(timer);
-    if (auto && running && at > 0 && at < sheets.length - 1) timer = setTimeout(() => show(at + 1), secs * 1000);
+    if (auto && running && stay[at]) timer = setTimeout(() => show(at + 1), stay[at] * 1000);
   }
-  let running = false;
   function next() { if (at === 0) running = true; show(at + 1); }
   function back() { running = false; show(at - 1); }      // going back stops the pages turning by themselves
 

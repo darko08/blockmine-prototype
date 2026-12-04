@@ -27,6 +27,8 @@ Use one seed for all eight if the generator allows it, and change only the scene
 
 ## The eight pages
 
+The pictures are made (`pages/01.png` to `08.png`). After that the words were rewritten as a longer story, told by the miner's child, and fitted to the pictures as they came out. The words now live in `index.html`; the short lines in the last column below are the first versions, kept only to show what each picture was made for.
+
 | Page | Scene to add to the prompt | Text under it (already in the page) |
 |---|---|---|
 | 1 | interior of a one-room wooden hut at night, bare table with empty bowls, a mother and two children as dark shapes sitting around a single candle, the candle flame is the only amber | The third winter of the Long Hunger. |
@@ -48,6 +50,6 @@ Page 6: the marks must not form readable words. If the model writes letters, ask
 
 ## Seeing it
 Open `trailer/index.html` through a local web server (for example `python -m http.server` in the repository folder, then `http://localhost:8000/trailer/`).
-- `?secs=5` changes how long a page stays (6 seconds if not given). `?auto=0` stops the pages turning by themselves.
+- A page stays as long as its words take to read (about 20 seconds). `?secs=8` gives every page the same time. `?auto=0` stops the pages turning by themselves.
 - `?clean=1` hides the hint line, for recording the screen as a video.
 - The bell rings once on page 7. **M** silences it.
