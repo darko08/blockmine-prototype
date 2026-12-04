@@ -76,7 +76,7 @@
 </head>
 <body>
 <div class="stage"><div class="book" id="book" aria-live="polite"></div></div>
-<div class="hint" id="hint">Tap or press → to turn the page · ← to go back · M for the bell</div>
+<div class="hint" id="hint">Tap or press → to turn the page · ← to go back · M for the sound</div>
 <script>
 (function () {
   'use strict';
@@ -144,14 +144,30 @@
   let muted = false, bellRung = false;
   const BELL_PAGE = 7;
 
+  // the voice: each page is read aloud by the child, voice/01.mp3 to 08.mp3. A page with a reading turns when the reading ends;
+  // a page without one (or with the sound off, or with ?secs=) turns on the clock as before.
+  const voices = PAGES.map((p, i) => { const a = new Audio('voice/' + String(i + 1).padStart(2, '0') + '.mp3'); a.preload = 'auto'; return a; });
+  let speaking = null, voiceTimer = null;
+  function hush() { clearTimeout(voiceTimer); if (speaking) { speaking.onended = null; speaking.pause(); speaking = null; } }
+
   let at = 0, timer = null, running = false;
+  function turnOnClock() { clearTimeout(timer); if (auto && running && stay[at]) timer = setTimeout(() => show(at + 1), stay[at] * 1000); }
   function show(i) {
     at = Math.max(0, Math.min(sheets.length - 1, i));
     sheets.forEach((s, k) => { s.classList.toggle('turned', k < at); s.setAttribute('aria-hidden', k === at ? 'false' : 'true'); });
     if (at === BELL_PAGE && !bellRung && !muted) { bellRung = true; try { bell.currentTime = 0; const p = bell.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     if (at < BELL_PAGE) bellRung = false;
-    clearTimeout(timer);
-    if (auto && running && stay[at]) timer = setTimeout(() => show(at + 1), stay[at] * 1000);
+    clearTimeout(timer); hush();
+    const v = voices[at - 1], here = at;
+    if (!v || muted) { turnOnClock(); return; }
+    if (fixedSecs) turnOnClock();
+    let fell = false;
+    const noVoice = () => { if (fell || at !== here) return; fell = true; speaking = null; if (!fixedSecs) turnOnClock(); };
+    voiceTimer = setTimeout(() => {                         // wait for the page to turn (and on the bell's page, for the bell)
+      speaking = v;
+      v.onended = () => { speaking = null; if (at === here && !fixedSecs && auto && running) timer = setTimeout(() => show(here + 1), 1800); };
+      try { v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(noVoice); } catch (e) { noVoice(); }
+    }, at === BELL_PAGE ? 3500 : 1200);
   }
   function next() { if (at === 0) running = true; show(at + 1); }
   function back() { running = false; show(at - 1); }      // going back stops the pages turning by themselves
@@ -162,7 +178,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.code === 'ArrowRight' || e.code === 'Space' || e.code === 'Enter') { if (at < sheets.length - 1) { e.preventDefault(); next(); } }
     else if (e.code === 'ArrowLeft') back();
-    else if (e.code === 'KeyM') { muted = !muted; if (muted) bell.pause(); }
+    else if (e.code === 'KeyM') { muted = !muted; if (muted) { bell.pause(); const was = speaking || voiceTimer; hush(); if (was && !fixedSecs) turnOnClock(); } }
   });
   show(0);
 })();
