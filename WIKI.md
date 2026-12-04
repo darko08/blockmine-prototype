@@ -1,6 +1,6 @@
 # Blackridge Wiki
 
-First written 22 Nov 2026 · @Darko · statuses checked against the code in this repository on 3 Dec 2026.
+First written 22 Nov 2026 · @Darko · statuses checked against the code in this repository on 3 Dec 2026. The surface layer (hunger at home, the world outside, the Order's grain, relics that tell the story) was added on 4 Dec 2026 from that day's session.
 
 ## Overview
 
@@ -223,6 +223,23 @@ Every miner has a family at the surface, and they are the reason he goes down. T
 - **The second miner.** A grown child can be trained and sent down in your place. If he is caught, he is gone.
 - **Choices that stay.** What you did below, such as sharing oil or robbing a man, is known at home and changes how the house greets you.
 
+### Hunger at home
+
+The house is never calm. The Hunger sits at your table too. **Status: Decided in outline on 4 Dec 2026; the pantry is Proposed. Nothing built.**
+
+- **Always pressure.** The family has to eat, and that need never stops. *Decided.*
+- **Life goes on while you are away.** The family eats once a day whether you open the game or not. *Decided.*
+- **The pantry.** Food is bought ahead and stored, so a miner stocks up before he leaves. This gives a reason to carry out more than today needs. *Proposed.*
+- **Where the food comes from.** It is bought from the Order (see The Order of the Bell). The money flows back into the game the way lamp money does. *Decided.*
+- **One rule to keep the two halves apart.** The mine is the only place money comes from, and the house is the only place it goes. *Proposed.* This clashes with two older ideas on this page: family jobs that bring a steady income, and engines that earn above ground. One of the three has to give.
+
+Not decided:
+
+- What happens when the pantry is empty: someone is lost for good, or the Order takes them against a debt.
+- Whether a family may keep a small plot that stretches the pantry but can never feed them.
+- The price of food in satoshis. A first figure to tune from, not tested: one day's food for the family costs about what one lamp costs. Anything higher has to be checked against the simulator's finding that a typical miner already gets back 70 to 87% of what he spends.
+- With real money, a loss that keeps ticking while the player is away is one more thing for the lawyer.
+
 The debt clause, as agreed:
 
 - A miner who signs a patron's contract and is caught below level 1 leaves a debt to that patron.
@@ -239,6 +256,9 @@ The Order runs Blackridge: it rings the bell, sells the gear, buys the minerals 
 
 - **The creed.** The mine is alive because it is fed, and it is fed by greed. The Order does not hide this. *Decided.*
 - **What the Order wants.** A full Vault, because the Vault keeps it in power. *Decided.*
+- **The grain.** The Order owns the one stretch of good land left, the green ring around Blackridge, and sells the grain from it. This is how it really stays in power. *Decided, 4 Dec 2026. Not built.*
+- **Why nobody rises against it.** Everyone believes only the Order knows how to keep the Hunger below, and nobody dares test it. And every miner still hopes tomorrow is his big run. *Proposed.*
+- **The old uprising.** The town rose once. The mine went unfed for a few days, and the green ring shrank by a field that never came back. Nobody has tried since. Told through a relic. *Proposed.*
 - **The store.** *Built (3D) as the Order's stall:*
 
   | Item | Price in points |
@@ -380,6 +400,38 @@ Blackridge is a poor mountain town built over a mine that hums, and the people w
 - **The miners.** Villagers who go down to feed their families, and whose families answer for them if they do not come back.
 - **The tone.** A dark fairy tale: plain, sinister, never gory. The horror is in the contract and the silence after the bell.
 
+### The world outside
+
+Why the whole world comes to this one town. **Status: Decided, 4 Dec 2026.**
+
+- Outside, the Long Hunger never stopped. Fields are dead in every direction and nothing planted comes up.
+- Around Blackridge alone a ring of land still grows.
+- People walk for weeks toward the only green left. Nobody leaves, because there is nowhere to go back to.
+- The Order owns that ring and sells its grain.
+
+### What is at the bottom (spoiler)
+
+This is the reward for reaching the deepest levels, so it must never appear in the opening story, the store page or anything a new player sees. This wiki sits in a public repository, so anyone who looks can read it here.
+
+- **The Hunger went underground.** The Long Hunger did not end; it went below. The mine is the Hunger, and the ring stays green because it is kept fed down there. *Decided: Darko liked this on 4 Dec 2026.*
+- **What amber is.** Not ore, but what the mine makes of what it keeps. *Proposed.*
+- **The Vault.** Where everything the mine keeps is gathered. The Order guards it because an empty Vault would let the Hunger come back up. *Proposed.*
+- **Set aside:** the Order as men who only pretend to know what is going on, and use the fear to stay in charge. Raised on 4 Dec 2026 and left out for now.
+
+### Relics tell the story
+
+**Status: the wish for many more relics and the rule that they cannot be sold are Decided (4 Dec 2026); how they are told is Proposed. Nothing built.**
+
+- **Many more relics.** The lore is found in pieces, in the mine, and there should be far more of them than this page planned. *Decided.* This replaces "one relic per mine", which now needs a new number.
+- **A relic has weight and no price.** Carrying one means leaving amber behind. It adds no money to the game. *Proposed.*
+- **The finder is the storyteller.** Whoever carries a relic out reads its whole passage. The town sees only its title, his name and the block it came from. He may tell it in the tavern, which opens it to everyone, or keep it. *Proposed.* Whether telling is his choice or automatic is not decided.
+- **The rarest lie deepest.** Players will post what they find, which costs nothing and spreads the game, so the deepest passages should be very rare. *Proposed.*
+- **Relics cannot be sold.** *Decided for now.* Selling them as collectibles was considered and set aside: a story stops being secret after the first screenshot, a relic with a price gives bots a reason to farm the deep, and it adds a legal question. What could one day be worth something is being first: the one original, marked with the finder's name and block.
+
+### The opening story
+
+The story a new player reads first, as a book of eight pages that turn: one poor family, one winter, the father going down the hatch, told by his child. It stops before anything in "What is at the bottom". *Built, in the folder `trailer/`, waiting in a pull request and not yet on the main branch.*
+
 In the builds today the game is still titled Blockmine; the name Blackridge does not appear on screen yet.
 
 ## Build Order
@@ -507,6 +559,7 @@ Built today: points only, one point shown as one satoshi, no ledger, no Lightnin
 |---|---|---|---|
 | Sats or points | Ore carried out; mineral buy-back; the Engine House purse | Oil, gear, repairs, engines, buildings | Built: carried out, spent on the kit, lamps and oil |
 | Lamp oil | Bought from the Order | Burns below ground | Built |
+| Food | The Order's grain, from the green ring | Eaten by the family once a day, also while the player is away | Decided, not built; price not set |
 | Bitcoin ore | The mine pot, spread deeper for more value | Becomes sats or points at the hatch; lost if the bell catches you | Built (amber in 3D) |
 | Amber crystal | Common on every level | Lamp works; sold to the Order | Built as a mineral in the cutaway; no use yet |
 | Iron | No glow, twice the weight | Forge, repairs, rails and supports | Built; no use yet |
@@ -574,6 +627,13 @@ Proposed. Nothing built. Engines turn the bell into income for those above groun
 - [ ] Decide whether engines earn while away.
 - [ ] Decide which build becomes Blackridge: the 3D rules (15 levels, weight, amber) or the cutaway's (12 levels, slots, Bitcoin ore).
 - [ ] Take the gear-sale model and the Engine House yield to the Croatian legal consultation.
+- [ ] Set the price of food in satoshis, and check it against what a typical miner gets back.
+- [ ] Decide what happens when the pantry is empty.
+- [ ] Decide whether a family may keep a small plot, or the Order's grain is the only food.
+- [ ] Settle the clash between "the mine is the only place money comes from" and income above ground (family jobs, engines).
+- [ ] Decide how many relics a mine holds, now that there are to be many more than one.
+- [ ] Decide whether telling a relic's story is the finder's choice or automatic.
+- [ ] Take the pantry that empties while a player is away to the legal consultation.
 
 ## Art direction
 
