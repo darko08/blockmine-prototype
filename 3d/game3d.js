@@ -1368,11 +1368,11 @@ class Game {
     const t = clamp((align * straight - S.sloppyAt) / (S.cleanAt - S.sloppyAt), 0, 1);
     const swingsNeeded = (S.sloppySwings - t * (S.sloppySwings - S.cleanSwings)) * (n.hardness || 1);   // deeper rock is harder
     if (this.net) {   // online: the server counts the strokes and breaks the node
-      this.net.send({ t: 'stroke', id: n.id }); n.flash = 0.12; this.swingT = V.swingSeconds; this.swingStart = true; Sound.tick();
+      this.net.send({ t: 'stroke', id: n.id }); n.flash = 0.12; this.swingT = V.swingSeconds; this.swingStart = true; (Sound.pick || Sound.tick)();
       this.burst(t >= 1 ? 16 : 7, n.x, n.y, n.z); if (n.kind === 'amber') this.coins(t >= 1 ? 2 : 1, n.x, n.y - n.r * 0.3, n.z, false); return;
     }
     n.hp -= 1 / swingsNeeded; n.flash = 0.12; this.swingT = V.swingSeconds; this.swingStart = true;
-    Sound.tick();
+    (Sound.pick || Sound.tick)();
     this.burst(t >= 1 ? 16 : 7, n.x, n.y, n.z);
     if (n.kind === 'amber' && n.hp > 1e-9) this.coins(t >= 1 ? 2 : 1, n.x, n.y - n.r * 0.3, n.z, false);
     this.float(n.x, n.y - n.r - 10, n.z, t >= 1 ? 'clean' : t > 0.5 ? 'rough' : 'sloppy');

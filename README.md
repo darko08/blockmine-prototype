@@ -59,5 +59,6 @@ A separate mini-game: https://darko08.github.io/blockmine-prototype/onebell/ · 
 - `cutaway/settings.js` — every speed, cost and rate for the cutaway mine. `settings.js` — the same for the rope version.
 - `cutaway/mine.js` — the mine from the block hash, and the walking routes. `cutaway/game.js` — the cutaway game.
 - `js/` — rope game, chain feed, seeded randomness, sounds, records (shared).
+- `3d/sounds3d.js`, `3d/sounds/` — the 3D version's bell and pick as recordings (the same `bell.mp3` and `pick.mp3` as One Bell; sources under One Bell above). The knock and the small click are still made in code (`js/sound.js`), as are all sounds in the cutaway and rope versions.
 - `Assets/cutaway/` — painted art for the cutaway mine, cut by `python tools/cut_cutaway.py` from the Runway sheets in `Assets/sheets/cutaway/` (the originals are large and kept out of git; the prompts are in `ART_BRIEF.md`). Replace any file to swap it, then bump `artVersion` in `cutaway/settings.js`.
 - `Assets/` — painted pieces for the rope version, cut from the sheets in `Assets/sheets/` by `python tools/cut_sheets.py`.
