@@ -45,6 +45,8 @@
     p.buyKit = (eco) => { if (!p.canBuyKit()) return false; p.points -= R.kitPrice; p.lamps += R.kitLamps; p.hasKit = true; eco.sale(R.kitPrice); return true; };
     p.buyLamp = (eco) => { if (!p.hasKit || p.points < R.lampPrice) return false; p.points -= R.lampPrice; p.lamps += 1; eco.sale(R.lampPrice); return true; };
     p.buyOil = (eco, measures) => { const n = Math.max(0, measures | 0); if (p.points < n * R.oilPrice) return false; p.points -= n * R.oilPrice; eco.sale(n * R.oilPrice); return true; };
+    // food for the house: bought from the Order, the money split exactly as a lamp's is
+    p.buyFood = (eco, portions) => { const n = Math.max(0, portions | 0), cost = n * R.house.foodPrice; if (!n || p.points < cost) return false; p.points -= cost; eco.sale(cost); return true; };
     p.toJSON = () => ({ points: p.points, lamps: p.lamps, hasKit: p.hasKit });
     return p;
   }
