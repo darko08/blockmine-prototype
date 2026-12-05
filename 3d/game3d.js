@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { Home } from './home3d.js?v=4';
 
 const S = window.SETTINGS, RULES = window.RULES, MineGen = window.MineGen3, { Economy, Purse } = window.Economy3;
 const TEST = new URLSearchParams(location.search).has('test');
@@ -209,6 +210,12 @@ class Game {
     this.shutTimer = null; this.msgUntil = 0; this.clock = 0; this.blockInfo = null; this.risk = 0; this.shake = 0; this.last = {};
 
     this.buildMiner(); this.buildFx(); this.buildCoins(); this.buildVaultShow();
+    this.home = new Home(this, {   // the house, shown as a room he walks into (home3d.js); the rules stay House3's
+      buy: (n) => { this.freshMoney(); this.freshHouse(); const ok = this.house.buyFood(this.purse, this.eco, n); if (ok) { this.saveMoney(); this.saveHouse(); } this.homeT = 0; return ok; },
+      save: () => { this.saveHouse(); this.homeT = 0; },
+      points: () => this.purse.points,
+      closed: () => { this.overlay = false; this.away = null; this.homeT = 0; },
+    });
     const c = this.renderer.domElement;
     c.addEventListener('pointerdown', (e) => this.down(e)); window.addEventListener('pointermove', (e) => this.move(e));
     window.addEventListener('pointerup', (e) => this.up(e)); window.addEventListener('pointercancel', (e) => this.up(e));
@@ -1473,33 +1480,12 @@ class Game {
     this.saveHouse();
   }
   saveHouse() { if (!this.net) saveJSON(HOUSE_KEY, this.house.toJSON()); }
-  openHouse() {
-    const h = this.house, H = RULES.house, p = this.purse, days = (n) => n + ' day' + (n === 1 ? '' : 's');
-    const state = (id, ok, good, bad) => { $(id).textContent = ok ? good : bad; $(id).classList.toggle('bad', !ok); };
-    state('hsFed', h.fed, 'Fed', 'Hungry'); state('hsWarm', h.warm, 'Warm', 'Cold'); state('hsRoof', !h.leaking(), 'Roof sound', 'Roof leaking');
-    const a = this.away;
-    $('homeAway').textContent = a && a.days > 1 ? days(a.days) + ' went by since the last visit' + (a.hungry ? ' · ' + days(a.hungry) + ' without food' : '') + (a.cold ? ' · ' + days(a.cold) + ' without fire' : '') + '.' : '';
-    $('homePantry').textContent = h.pantry + ' portion' + (h.pantry === 1 ? '' : 's') + ' stored · the family eats ' + H.portionsPerDay + ' a day';
-    $('homeStove').textContent = h.coal + ' coal stored · burns ' + H.coalPerDay + ' a day';
-    const left = H.roofSoundDays - h.roofDays;
-    $('homeRoof').textContent = (h.leaking() ? 'Water is coming in' : 'Holds for ' + days(left) + ' more') + ' · ' + h.iron + ' iron stored, mending takes ' + H.ironPerRepair;
-    H.foodAtOnce.forEach((n, i) => { const b = $('food' + (i + 1)); b.textContent = n + ' portion' + (n === 1 ? '' : 's') + ' · ' + fmt(n * H.foodPrice); b.disabled = p.points < n * H.foodPrice; });
-    $('mendBtn').textContent = 'Mend · ' + H.ironPerRepair + ' iron'; $('mendBtn').disabled = !h.canMend();
-    $('homePoints').textContent = fmt(p.points);
-    $('house').style.display = 'flex'; this.overlay = true;
-    this.drawHouse();
-  }
-  drawHouse() {
-    const c = $('homeView'), h = this.house;
-    House3.draw(c.getContext('2d'), c.width, c.height, { fed: h.fed, warm: h.warm, leaking: h.leaking() }, performance.now() / 1000);
-  }
-  closeHouse() { $('house').style.display = 'none'; this.overlay = false; this.away = null; }
+  openHouse() { this.overlay = true; this.home.open(this.away); }
   houseStep(real) {   // the open picture moves; a day can turn while the game is open
-    if ($('house').style.display === 'flex') this.drawHouse();
     this.homeT -= real;
     if (this.homeT > 0) return;
     this.homeT = 1;
-    if (today() > this.house.day) { this.freshHouse(); if ($('house').style.display === 'flex') this.openHouse(); }
+    if (today() > this.house.day) { this.freshHouse(); if (this.home.active) this.home.refresh(); }
     const h = this.house, wants = [h.fed ? '' : 'hungry', h.warm ? '' : 'cold', h.leaking() ? 'leak' : ''].filter(Boolean);
     this.set('homeBtn', wants.length ? 'Home · ' + wants.join(', ') : 'Home');
     $('homeBtn').classList.toggle('wants', wants.length > 0);
@@ -1513,6 +1499,7 @@ class Game {
     if (!(now > 0)) now = performance.now();
     const real = clamp(now - this.prev, 0, 100) / 1000, dt = real * this.speed; this.prev = Math.max(this.prev, now);   // never a step back in time
     this.clock += dt;
+    if (this.home.active) { this.houseStep(real); this.home.step(real); this.renderer.render(this.home.scene, this.home.camera); return; }
     if (this.mine && !this.paused && !this.overlay) {
       for (let left = dt; left > 1e-6;) { const h = Math.min(left, S.maxStep); left -= h; this.step(h); }
     }
@@ -1780,17 +1767,14 @@ class Game {
     $('drop').onclick = () => this.drop();
     ['shopBtn', 'shopClose', 'buyKit', 'buyLamp', 'buyOil'].forEach((id) => $(id).addEventListener('pointerdown', stop));
     $('shopBtn').onclick = () => { this.freshMoney(); this.openShop(); };
-    ['homeBtn', 'homeClose', 'food1', 'food2', 'mendBtn'].forEach((id) => $(id).addEventListener('pointerdown', stop));
+    $('homeBtn').addEventListener('pointerdown', stop);
     if (ONLINE) $('homeBtn').style.display = 'none';
     $('homeBtn').onclick = () => {
       if (this.overlay) return;
       if (this.mine && this.below()) { this.say('Your house is up at the surface.', 2); return; }
       this.freshMoney(); this.freshHouse(); this.openHouse();
     };
-    $('homeClose').onclick = () => this.closeHouse();
-    RULES.house.foodAtOnce.forEach((n, i) => { $('food' + (i + 1)).onclick = () => { this.freshMoney(); this.freshHouse(); if (this.house.buyFood(this.purse, this.eco, n)) { Sound.tick(); this.saveMoney(); this.saveHouse(); } this.homeT = 0; this.openHouse(); }; });
-    $('mendBtn').onclick = () => { this.freshHouse(); if (this.house.mend()) { Sound.tick(); this.saveHouse(); } this.homeT = 0; this.openHouse(); };
-    window.addEventListener('storage', (e) => { if (e.key === ECO_KEY || e.key === PURSE_KEY) this.freshMoney(); if (e.key === HOUSE_KEY) this.house = House3.House(RULES, loadJSON(HOUSE_KEY), today()); });
+    window.addEventListener('storage', (e) => { if (e.key === ECO_KEY || e.key === PURSE_KEY) this.freshMoney(); if (e.key === HOUSE_KEY) { this.house = House3.House(RULES, loadJSON(HOUSE_KEY), today()); if (this.home.active) this.home.refresh(); } });
     $('shopClose').onclick = () => { $('shop').style.display = 'none'; this.overlay = false; };
     $('buyKit').onclick = () => { if (this.net) return this.net.send({ t: 'buy', item: 'kit' }); this.freshMoney(); if (this.purse.buyKit(this.eco)) { Sound.tick(); this.saveMoney(); } this.openShop(); };
     $('buyLamp').onclick = () => { if (this.net) return this.net.send({ t: 'buy', item: 'lamp' }); this.freshMoney(); if (this.purse.buyLamp(this.eco)) { Sound.tick(); this.saveMoney(); } this.openShop(); };
