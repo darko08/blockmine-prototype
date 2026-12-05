@@ -97,21 +97,6 @@
   #shop .box { border: 1px solid #b08d57; box-shadow: inset 0 0 0 4px #000, inset 0 0 0 5px rgba(176,141,87,.4); font-size: 17px; padding: 18px 22px; max-width: 520px; background: rgba(8,6,4,.9); }
   #shop .note { font-size: 14px; color: #bdb4a2; margin: 10px 0; } #shop b { color: #ffb547; font-weight: 500; }
   #shop .btns { display: flex; gap: 8px; flex-wrap: wrap; } #shop button:disabled { opacity: .4; }
-  /* the house: the same panel as the stall */
-  #house { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.86); z-index: 6; }
-  #house .box { border: 1px solid #b08d57; box-shadow: inset 0 0 0 4px #000, inset 0 0 0 5px rgba(176,141,87,.4); background: rgba(8,6,4,.94); font-size: 17px;
-    padding: 14px 20px 16px; width: min(600px, calc(100vw - 24px)); max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; touch-action: pan-y; scrollbar-color: #6b5535 transparent; scrollbar-width: thin; }
-  #homeView { display: block; width: 100%; max-height: 38vh; object-fit: contain; margin: 8px 0; border: 1px solid rgba(176,141,87,.45); box-sizing: border-box; background: #000; }
-  #homeState { display: flex; gap: 8px; } #homeState span { flex: 1; text-align: center; padding: 4px 6px; border: 1px solid #b08d57; color: #ffc46a; letter-spacing: .08em; text-transform: uppercase; font-size: 15px; }
-  #homeState span.bad { color: #aab6c8; border-color: #5d6779; background: rgba(60,72,95,.25); }
-  #house .room { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid rgba(176,141,87,.3); padding: 7px 0; }
-  #house .room p { margin: 2px 0 0; font-size: 15.5px; color: #d8d0c0; font-variant-numeric: lining-nums; }
-  #house .ttl { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #d9b277; }
-  #house .note { font-size: 14px; color: #bdb4a2; margin: 6px 0; font-variant-numeric: lining-nums; } #house .note:empty { display: none; } #house b { color: #ffb547; font-weight: 500; }
-  #house .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } #house button { padding: 8px 13px; font-size: 16px; white-space: nowrap; } #house button:disabled { opacity: .4; }
-  #homeBtn.wants { color: #ffc46a; }
-  @media (max-height: 500px) { #house .box { padding: 8px 14px; font-size: 15px; } #homeView { max-height: 30vh; margin: 4px 0; } #homeState span { font-size: 12px; padding: 2px 4px; }
-    #house .room { padding: 3px 0; } #house .room p { font-size: 13.5px; } #house .ttl { font-size: 11px; } #house button { padding: 4px 9px; font-size: 13.5px; } #house .note { font-size: 12px; margin: 3px 0; } }
   @media (max-width: 640px), (max-height: 500px) {
     #top { grid-template-columns: 1fr auto; row-gap: 5px; }
     .bar { font-size: 15px; padding: 3px 7px 4px; gap: 5px; } .bar span { font-size: 10px; letter-spacing: .08em; }
@@ -147,7 +132,7 @@
       <div id="left">
         <div class="cell"><div class="bar"><span>Oil</span><b id="oil">–</b></div><small id="lamps">no lamps</small></div>
         <div class="cell"><div class="bar"><span>Bag</span><b id="bagW">0/10</b><b id="bagSats">0</b><span>sats</span></div><small id="bag">no minerals</small></div>
-        <div class="cell" id="vaultCell"><div class="bar"><span>Kept</span><b id="vaultSats">0</b><b id="netSats" title="Net: kept minus what the kit, lamps, oil and food cost">0</b><span>sats</span></div><small id="vault">this block: nothing carried out yet</small></div>
+        <div class="cell" id="vaultCell"><div class="bar"><span>Kept</span><b id="vaultSats">0</b><b id="netSats" title="Net: kept minus what the kit, lamps and oil cost">0</b><span>sats</span></div><small id="vault">this block: nothing carried out yet</small></div>
       </div>
       <div class="cell" id="clockCell">
         <div class="bar"><span>Block</span><b id="blockNum">–</b><span>Open</span><b id="blockOpen">0:00</b></div>
@@ -170,7 +155,7 @@
     </div>
     <div class="row" id="bottom">
       <div class="pad"><button id="bLeft">◀</button><button id="bRight">▶</button></div>
-      <div id="mid"><button id="drop">Drop ore</button><button id="homeBtn">Home</button><button id="shopBtn">Lamps &amp; oil</button><button id="recBtn">Record</button></div>
+      <div id="mid"><button id="drop">Drop ore</button><button id="shopBtn">Lamps &amp; oil</button><button id="recBtn">Record</button></div>
       <div class="pad"><button id="bJump">Jump</button><button id="bAct">E</button></div>
     </div>
   </div>
@@ -190,24 +175,13 @@
   <p class="note">The mine holds <b id="shopPot">0</b> in amber to pay out; the Great Vault holds <b id="shopVault">0</b>. Points only: one point is one satoshi, no real money.</p>
   <div class="btns"><button id="shopClose">Close</button></div>
 </div></div>
-<div id="house"><div class="box">
-  <div style="font-size:20px">Your house</div>
-  <canvas id="homeView" width="600" height="290" role="img" aria-label="Your family at home"></canvas>
-  <div id="homeState"><span id="hsFed"></span><span id="hsWarm"></span><span id="hsRoof"></span></div>
-  <p class="note" id="homeAway"></p>
-  <div class="room"><div><span class="ttl">Pantry</span><p id="homePantry"></p></div><div class="btns"><button id="food1"></button><button id="food2"></button></div></div>
-  <div class="room"><div><span class="ttl">Stove</span><p id="homeStove"></p></div></div>
-  <div class="room"><div><span class="ttl">Roof</span><p id="homeRoof"></p></div><div class="btns"><button id="mendBtn"></button></div></div>
-  <p class="note">You have <b id="homePoints">0</b> points. Coal and iron come only from the mine: what you carry past the hatch goes to the house.</p>
-  <div class="btns"><button id="homeClose">Close</button></div>
-</div></div>
 <div id="records"><div class="box">
   <div style="font-size:20px">Your record <span id="recMode" style="font-size:12px;color:#a89f8e"></span></div>
   <table>
     <tr><td>Shifts</td><td id="rShifts">0</td></tr>
     <tr><td>Deepest level</td><td id="rDeep">0</td></tr>
     <tr><td>Times caught</td><td id="rCaught">0</td></tr>
-    <tr><td>Spent on the kit, lamps, oil and food</td><td id="rSpent">0</td></tr>
+    <tr><td>Spent on the kit, lamps and oil</td><td id="rSpent">0</td></tr>
     <tr><td>Kept, carried past the hatch</td><td id="rKept">0</td></tr>
     <tr><td>Net</td><td id="rNet">0</td></tr>
     <tr><td>Best shift (kept minus its lamp and oil)</td><td id="rBest">—</td></tr>
@@ -226,10 +200,9 @@
 <script src="../js/sound.js?v=6"></script>
 <script src="../js/chain.js?v=6"></script>
 <script src="../js/records.js?v=5"></script>
-<script src="rules3d.js?v=5"></script>
+<script src="rules3d.js?v=4"></script>
 <script src="mine3d.js?v=3"></script>
-<script src="economy3d.js?v=3"></script>
-<script src="house3d.js?v=1"></script>
-<script type="module" src="game3d.js?v=71"></script>
+<script src="economy3d.js?v=4"></script>
+<script type="module" src="game3d.js?v=72"></script>
 </body>
 </html>

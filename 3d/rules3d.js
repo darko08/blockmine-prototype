@@ -59,16 +59,6 @@
     oilSecondsPerMeasure: 150,                   // a measure burns down in this long below the hatch
     basicLight: 3.2,                             // tiles: the basic lamp's circle of light (it never goes out)
 
-    // ========== THE HOUSE: EVERY NUMBER BELOW IS A PLACEHOLDER. NONE OF THEM IS DECIDED. ==========
-    house: {
-      foodPrice: 300,                            // points for one portion, bought from the Order (split like a lamp sale)
-      portionsPerDay: 1,                         // the family eats this much every day, played or not
-      coalPerDay: 1,                             // the stove burns this much carried-up coal every day
-      roofSoundDays: 7,                          // a mended (or new) roof starts to leak after this many days
-      ironPerRepair: 2,                          // carried-up iron to mend it
-      foodAtOnce: [1, 7],                        // the amounts offered at the pantry
-    },
-
     // ---------- printed on screen: the chance a block lands within a time, from the ten-minute average ----------
     catchRates: [[10, '1 in 60'], [60, '1 in 10'], [180, '1 in 4'], [300, '4 in 10']],
   };
