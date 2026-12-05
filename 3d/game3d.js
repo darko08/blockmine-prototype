@@ -679,12 +679,11 @@ class Game {
     this.vaultSign.tex.colorSpace = THREE.SRGBColorSpace;
     const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.vaultSign.tex, transparent: true, depthWrite: false, toneMapped: false }));
     sign.scale.set(Wp * 0.2, Wp * 0.2 * 300 / 640, 1); g.add(sign); this.vaultSignSprite = sign;
-    // the town lives: lit windows that flicker (now and then one goes dark or lights), gas lamps, the clock, chimney smoke
+    // the town lives: lit windows that flicker (now and then one goes dark or lights), gas lamps, chimney smoke
     const at = (x, y) => [x / 1400, y / 594];   // places traced on the 1400-wide preview
     this.townLights = [
       ...[[862, 398], [905, 383], [930, 356], [978, 349], [1000, 372], [1026, 370], [1140, 370], [1255, 325], [1312, 330], [880, 362]].map((q) => ({ q: at(...q), kind: 'window', size: 0.012 })),
       ...[[953, 348], [1068, 352], [1296, 348], [1278, 360]].map((q) => ({ q: at(...q), kind: 'lamp', size: 0.02 })),
-      ...[[1028, 199], [1047, 199]].map((q) => ({ q: at(...q), kind: 'clock', size: 0.016 })),
     ].map((L) => {
       const s = this.glowSprite(L.kind === 'clock' ? 0xffe2a0 : 0xffb050, Wp * L.size, 0.5); s.material.toneMapped = false;
       s.position.copy(this.paintAt(L.q[0], L.q[1], 2.2)); g.add(s);
