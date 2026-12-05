@@ -638,7 +638,7 @@ class Game {
   buildVaultShow() {
     const g = this.vaultMon = new THREE.Group(), Wp = V.vaultPaintWidth, CROP = V.stormCrop, Hp = Wp / CROP * V.stormAspect;
     this.vaultDims = { Wp, Hp };
-    const tex = new THREE.TextureLoader().load('storm/town.webp?v=1'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    const tex = new THREE.TextureLoader().load('storm/town.webp?v=2'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     this.vaultPaintMat = new THREE.ShaderMaterial({
       uniforms: { map: { value: tex }, crop: { value: CROP }, flash: { value: 0 }, glow: { value: 0.5 } },
       transparent: true, depthWrite: false, toneMapped: false,
