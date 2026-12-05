@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { Home } from './home3d.js?v=4';
 
 const S = window.SETTINGS, RULES = window.RULES, MineGen = window.MineGen3, { Economy, Purse } = window.Economy3;
 const TEST = new URLSearchParams(location.search).has('test');
@@ -122,6 +123,8 @@ window.addEventListener('keydown', (e) => { if (e.code === 'KeyN' && !e.repeat) 
 
 const records = Records(TEST, 'cutaway3d');
 const ECO_KEY = 'blockmine3d.economy' + (TEST ? '.test' : ''), PURSE_KEY = 'blockmine3d.purse' + (TEST ? '.test' : '');
+const HOUSE_KEY = 'blockmine3d.house' + (TEST ? '.test' : '');
+const today = () => House3.dayKey(new Date());
 const loadJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 if (TEST) $('test').style.display = 'block';
@@ -202,10 +205,17 @@ class Game {
     this.bag = []; this.inShift = false;
     this.eco = Economy(RULES, loadJSON(ECO_KEY)); this.purse = Purse(RULES, loadJSON(PURSE_KEY));
     this.lampLit = false; this.oilLeft = 0;      // the lamp for this shift; measures of extra oil still burning
+    this.freshHouse(); this.homeT = 0;             // the house: the days since it was last seen are worked out now
     this.hatch = 'waiting'; this.paused = false; this.overlay = false;
     this.shutTimer = null; this.msgUntil = 0; this.clock = 0; this.blockInfo = null; this.risk = 0; this.shake = 0; this.last = {};
 
     this.buildMiner(); this.buildFx(); this.buildCoins(); this.buildVaultShow();
+    this.home = new Home(this, {   // the house, shown as a room he walks into (home3d.js); the rules stay House3's
+      buy: (n) => { this.freshMoney(); this.freshHouse(); const ok = this.house.buyFood(this.purse, this.eco, n); if (ok) { this.saveMoney(); this.saveHouse(); } this.homeT = 0; return ok; },
+      save: () => { this.saveHouse(); this.homeT = 0; },
+      points: () => this.purse.points,
+      closed: () => { this.overlay = false; this.away = null; this.homeT = 0; },
+    });
     const c = this.renderer.domElement;
     c.addEventListener('pointerdown', (e) => this.down(e)); window.addEventListener('pointermove', (e) => this.move(e));
     window.addEventListener('pointerup', (e) => this.up(e)); window.addEventListener('pointercancel', (e) => this.up(e));
@@ -1424,6 +1434,7 @@ class Game {
       r.survived = (r.survived || 0) + 1;
       r.best = Math.max(r.best || 0, kept - (this.shiftCost || 0));
       records.save(); this.saveMoney();
+      this.freshHouse(); this.house.store(mins); this.saveHouse();   // coal and iron go home
       if (kept) this.coinsToNet(Math.min(24, 4 + Math.round(Math.log2(1 + kept) * 2)));
     }
     this.bag = []; this.inShift = false;
@@ -1461,6 +1472,24 @@ class Game {
     this.eco = Economy(RULES, loadJSON(ECO_KEY)); this.purse = Purse(RULES, loadJSON(PURSE_KEY));
   }
   saveMoney() { if (this.net) return; saveJSON(ECO_KEY, this.eco.toJSON()); saveJSON(PURSE_KEY, this.purse.toJSON()); }
+  // ---------- the house (practice mine only: online, the server does not keep a house yet) ----------
+  freshHouse() {   // from what is stored (another tab may have changed it), brought up to today
+    this.house = House3.House(RULES, loadJSON(HOUSE_KEY), today());
+    const away = this.house.advance(today());
+    if (away) this.away = away;
+    this.saveHouse();
+  }
+  saveHouse() { if (!this.net) saveJSON(HOUSE_KEY, this.house.toJSON()); }
+  openHouse() { this.overlay = true; this.home.open(this.away); }
+  houseStep(real) {   // the open picture moves; a day can turn while the game is open
+    this.homeT -= real;
+    if (this.homeT > 0) return;
+    this.homeT = 1;
+    if (today() > this.house.day) { this.freshHouse(); if (this.home.active) this.home.refresh(); }
+    const h = this.house, wants = [h.fed ? '' : 'hungry', h.warm ? '' : 'cold', h.leaking() ? 'leak' : ''].filter(Boolean);
+    this.set('homeBtn', wants.length ? 'Home · ' + wants.join(', ') : 'Home');
+    $('homeBtn').classList.toggle('wants', wants.length > 0);
+  }
   bagWeight() { return this.bag.reduce((a, b) => a + b.weight, 0); }
   bagSats() { return this.bag.reduce((a, b) => a + b.sats, 0); }
   bagMinerals() { const c = {}; for (const b of this.bag) if (b.kind !== 'amber' && b.kind !== 'vault') c[b.kind] = (c[b.kind] || 0) + 1; return c; }
@@ -1470,6 +1499,7 @@ class Game {
     if (!(now > 0)) now = performance.now();
     const real = clamp(now - this.prev, 0, 100) / 1000, dt = real * this.speed; this.prev = Math.max(this.prev, now);   // never a step back in time
     this.clock += dt;
+    if (this.home.active) { this.houseStep(real); this.home.step(real); this.renderer.render(this.home.scene, this.home.camera); return; }
     if (this.mine && !this.paused && !this.overlay) {
       for (let left = dt; left > 1e-6;) { const h = Math.min(left, S.maxStep); left -= h; this.step(h); }
     }
@@ -1477,6 +1507,7 @@ class Game {
     if (this.mine) this.draw(real, dt);
     if (this.mine) this.coinsStep(real);
     if (this.mine) this.vaultShowStep(real);
+    this.houseStep(real);
     if (this.mine) Music.update(real, this.mode === 'ladder' ? this.mine.ladders[this.ladderK].top : this.falling ? this.falling.toLvl : this.lvl);
     if (this.net && this.mine) this.net.frame(real);
     if (this.levelLabels && this.lvl >= 0 && this.levelLabels[this.lvl]) this.levelLabels[this.lvl].visible = true;
@@ -1736,7 +1767,14 @@ class Game {
     $('drop').onclick = () => this.drop();
     ['shopBtn', 'shopClose', 'buyKit', 'buyLamp', 'buyOil'].forEach((id) => $(id).addEventListener('pointerdown', stop));
     $('shopBtn').onclick = () => { this.freshMoney(); this.openShop(); };
-    window.addEventListener('storage', (e) => { if (e.key === ECO_KEY || e.key === PURSE_KEY) this.freshMoney(); });
+    $('homeBtn').addEventListener('pointerdown', stop);
+    if (ONLINE) $('homeBtn').style.display = 'none';
+    $('homeBtn').onclick = () => {
+      if (this.overlay) return;
+      if (this.mine && this.below()) { this.say('Your house is up at the surface.', 2); return; }
+      this.freshMoney(); this.freshHouse(); this.openHouse();
+    };
+    window.addEventListener('storage', (e) => { if (e.key === ECO_KEY || e.key === PURSE_KEY) this.freshMoney(); if (e.key === HOUSE_KEY) { this.house = House3.House(RULES, loadJSON(HOUSE_KEY), today()); if (this.home.active) this.home.refresh(); } });
     $('shopClose').onclick = () => { $('shop').style.display = 'none'; this.overlay = false; };
     $('buyKit').onclick = () => { if (this.net) return this.net.send({ t: 'buy', item: 'kit' }); this.freshMoney(); if (this.purse.buyKit(this.eco)) { Sound.tick(); this.saveMoney(); } this.openShop(); };
     $('buyLamp').onclick = () => { if (this.net) return this.net.send({ t: 'buy', item: 'lamp' }); this.freshMoney(); if (this.purse.buyLamp(this.eco)) { Sound.tick(); this.saveMoney(); } this.openShop(); };
