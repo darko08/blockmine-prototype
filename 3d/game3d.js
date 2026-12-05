@@ -789,13 +789,8 @@ class Game {
     }
     this.vs.pending += amount;   // a trickle: the next porter takes it up
   }
-  porter(carry, down) {
-    if (this.porters.length >= 40) { this.vs.shown += carry; return; }
-    const map = this.porterAtlas.clone(); map.repeat.set(1 / this.porterFrames, 1); map.needsUpdate = true;   // his own window onto the strip of poses
-    const mat = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0, toneMapped: false, side: THREE.DoubleSide });   // double-sided: a mirrored sprite would be culled
-    const s = new THREE.Sprite(mat), h = this.vaultDims.Hp * V.porterSize; s.scale.set(h * 0.66, h, 1); s.center.set(0.5, 4 / 96);   // his feet on the path
-    s.renderOrder = -1; this.vaultMon.add(s);
-    this.porters.push({ s, d: down ? this.porterTotal : 0, carry, down, speed: this.porterTotal / (down ? 34 : 46) * (0.9 + Math.random() * 0.2), stride: Math.random(), rest: 0, leg: -1, frame: -1 });
+  porter(carry, down) {   // no figures walk the stairs any more: what a porter would carry lands in the count at once
+    if (!down) { this.vs.shown += carry; if (carry) this.vs.flash = Math.min(1, this.vs.flash + 0.12); }
   }
   porterAt(d) {   // a point on the way, and which way it runs there
     const P = this.porterPath, Ls = this.porterLen;
