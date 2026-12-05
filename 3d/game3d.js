@@ -27,6 +27,8 @@ const V = {
   levelMarkEvery: 9, levelMarkGlow: 0.12,   // the level painted on the back wall: tiles between marks; how much the paint catches the dark
   viewHeight: S.minerHeight / S.minerScreenShare,   // world units the camera shows top to bottom, as in 2D
   fov: 32, tilt: 0.07,       // camera: field of view, and a slight look down
+  belowZoom: 0.72,           // below ground the camera comes closer (share of the surface framing), so the mine fills the height
+  rockGlow: 0.4,             // how much of its own painting the rock between tunnels shows; the fog still hides what is unseen
   viewWidthPortrait: 240,    // world units across on a tall screen (7.5 tiles), so the tunnel ahead shows
   lampIntensity: 120, lampDistance: S.lightRadius * T * 2.6, lampDecay: 1, lampOffset: [0, 18, 42],
   lampFill: 0.45,            // share of the lamp's light that casts no shadow (softens his shadow)
@@ -225,7 +227,9 @@ class Game {
     // as in 2D: he fills about a fifth of the height, but at least viewWidthMin world units show across
     const minWide = this.camera.aspect < 1 ? V.viewWidthPortrait : S.viewWidthMin;   // portrait: more of the tunnel across
     const viewH = Math.max(V.viewHeight, minWide / this.camera.aspect);
-    this.camDist = viewH / 2 / Math.tan(THREE.MathUtils.degToRad(V.fov / 2));
+    const dist = (h) => h / 2 / Math.tan(THREE.MathUtils.degToRad(V.fov / 2));
+    this.distSurface = dist(viewH); this.distBelow = dist(Math.max(viewH * V.belowZoom, minWide / this.camera.aspect));
+    this.camDist = this.distSurface + (this.distBelow - this.distSurface) * (this.underK || 0);
     this.camera.updateProjectionMatrix();
     this.placeVaultShow();
   }
@@ -282,7 +286,8 @@ class Game {
         const bg = new THREE.BufferGeometry();
         bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
         bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); bg.setIndex(idx);
-        const mesh = new THREE.Mesh(bg, fogged(new THREE.MeshStandardMaterial({ map, color, roughness: 0.95, metalness: 0 })));
+        const glow = list === g.rock ? { emissive: color, emissiveMap: map, emissiveIntensity: V.rockGlow } : {};
+        const mesh = new THREE.Mesh(bg, fogged(new THREE.MeshStandardMaterial({ map, color, roughness: 0.95, metalness: 0, ...glow })));
         mesh.receiveShadow = true; mesh.userData.own = true;
         this.world.add(mesh);
       }
@@ -899,10 +904,10 @@ class Game {
     x.fillText('T H E   G R E A T   V A U L T', W / 2, 46);
     x.font = '500 108px "Cormorant Garamond", Georgia, serif'; x.fillStyle = '#ffb547'; x.shadowColor = 'rgba(255,140,40,.85)'; x.shadowBlur = 26;
     x.fillText(fmt(v), W / 2, 160);
-    x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 8; x.font = '400 34px "Cormorant Garamond", Georgia, serif'; x.fillStyle = '#efe8da';
-    x.fillText('sats · a piece is worth ' + fmt(Math.floor(v * RULES.vaultPieceShare)), W / 2, 212);
-    x.font = 'italic 400 26px "Cormorant Garamond", Georgia, serif'; x.fillStyle = '#a89f8e';
-    x.fillText(this.net ? 'everyone in the shaft feeds it' : 'practice shaft · fed by ' + V.ghostMiners + ' simulated miners', W / 2, 262);
+    x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 8; x.font = '500 44px "Cormorant Garamond", Georgia, serif'; x.fillStyle = '#efe8da';
+    x.fillText('sats the mine holds · not yours', W / 2, 214);
+    x.font = '500 38px "Cormorant Garamond", Georgia, serif'; x.fillStyle = '#d6cdbb';
+    x.fillText('carry out its piece: ' + fmt(Math.floor(v * RULES.vaultPieceShare)) + ' sats', W / 2, 268);
     sgn.tex.needsUpdate = true;
   }
   floatAt(px, py, txt) {
@@ -1645,7 +1650,10 @@ class Game {
       pos.setXYZ(i, p.x, p.y, p.z + 6); col.setXYZ(i, p.c.r * a, p.c.g * a, p.c.b * a);
     });
     pos.needsUpdate = col.needsUpdate = true;
-    // camera: follows him; a short shake on the knock
+    // camera: follows him; a short shake on the knock; below ground it comes closer, easing in over the first level down
+    const under = clamp(this.my / (S.levelSpacing * T), 0, 1);
+    this.underK = (this.underK || 0) + (under - (this.underK || 0)) * Math.min(1, real * 4);
+    this.camDist = this.distSurface + (this.distBelow - this.distSurface) * this.underK;
     const cam = this.camera, tx = this.mx, ty = -(this.my - H * 0.5);
     if (!this.camInit || !Number.isFinite(cam.position.y)) { cam.position.set(tx, ty, this.camDist); this.camInit = true; }
     const k = Math.min(1, real * S.cameraFollow);
@@ -1784,24 +1792,31 @@ class Game {
     return r ? r.time : 0;
   }
   hud() {
-    this.set('oil', this.oilLeft > 0 ? this.oilLeft.toFixed(1) : this.lampLit ? 'basic' : '–');
-    this.set('lamps', this.lampLit ? 'lamp lit to next block · ' + this.purse.lamps + ' spare' : this.purse.lamps + ' lamp' + (this.purse.lamps === 1 ? '' : 's'));
+    this.set('oil', this.oilLeft > 0 ? this.oilLeft.toFixed(1) : '0');
+    const spare = this.purse.lamps + (this.lampLit ? ' spare' : '') + ' lamp' + (this.purse.lamps === 1 ? '' : 's');
+    this.set('lamps', this.lampLit ? 'lamp lit until the next block · ' + spare : 'no lamp lit · you have ' + spare);
     const w = this.bagWeight();
     this.set('bagW', w + '/' + RULES.bagCapacity);
     {   // the bag: sats carried, and in a shift the mark it must pass to break even (you keep 90% past the hatch)
       const sats = this.bagSats(), even = this.lampLit && this.shiftCost ? Math.ceil(this.shiftCost / RULES.carriedOutTo.miner) : 0;
-      this.set('bagSats', even ? fmt(sats) + ' / ' + fmt(even) : fmt(sats));
+      this.set('bagSats', fmt(sats));
+      this.evenMark = even;
       const past = !!even && sats >= even;
       if (past !== this.last.pastEvenCls) { this.last.pastEvenCls = past; $('bagSats').classList.toggle('past', past); }
       if (past && !this.pastEven) { this.pastEven = true; this.say('Past break-even: carry it out and the rest is profit.', 2.5); const b = $('bagSats').closest('.cell'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
       if (!this.lampLit) this.pastEven = false;
     }
-    this.set('bag', 'carried, not kept' + (this.bag.some((p) => p.kind === 'vault') ? ' · the Vault piece' : '') + (mineralText(this.bagMinerals()) ? ' · ' + mineralText(this.bagMinerals()) : '') + (w >= RULES.bagCapacity ? ' · full' : ''));
+    {   // under the bag: one thing at a time that matters, then what else is in it
+      const even = this.evenMark, goal = !even ? 'lost if the bell rings below' : this.bagSats() >= even ? 'this lamp is paid for' : 'carry out ' + fmt(even) + ' to pay for this lamp';
+      const more = [this.bag.some((p) => p.kind === 'vault') ? 'the Vault piece' : '', mineralText(this.bagMinerals()), w >= RULES.bagCapacity ? 'full' : ''].filter(Boolean).join(' · ');
+      this.set('bag', more ? goal + ' · ' + more : goal);
+    }
     {   // net: everything kept minus everything spent on the kit, lamps and oil (points start at the same amount for everyone)
       // the main number: every sat carried past the hatch so far; beside it, net of what the kit, lamps and oil cost
       const rv = records.get(), net = this.purse.points - RULES.startPoints, kept = rv.totalPoints || 0;
       this.set('vaultSats', fmt(kept));
-      this.set('netSats', (net > 0 ? '+' : net < 0 ? '\u2212' : '\u00b1') + fmt(Math.abs(net)));
+      this.set('netSats', (net > 0 ? '+' : net < 0 ? '\u2212' : '') + fmt(Math.abs(net)));
+      this.set('netWord', net < 0 ? 'loss after costs' : 'gain after costs');
       if (Math.sign(net) !== this.last.netSign) { this.last.netSign = Math.sign(net); $('netSats').classList.toggle('neg', net < 0); $('netSats').classList.toggle('pos', net > 0); }
       const bk = this.blockKept();   // this block so far: what was carried out since its hatch opened
       this.set('vault', 'this block: ' + (bk.shifts ? '+' + fmt(bk.kept) + (bk.shifts > 1 ? ' in ' + bk.shifts + ' trips' : '') : 'nothing carried out yet'));
@@ -1817,7 +1832,7 @@ class Game {
     const bi = this.blockInfo;
     this.set('blockNum', bi ? bi.height.toLocaleString() : '–');
     this.set('blockOpen', bi ? mmss((TEST ? TestClock.now() : Date.now()) - bi.arrivedAt) : '–:––');
-    this.set('prevOpen', bi && bi.prevOpenMs != null ? 'previous block open ' + mmss(bi.prevOpenMs) : 'previous block open —');
+    this.set('prevOpen', bi && bi.prevOpenMs != null ? 'the last one stayed open ' + mmss(bi.prevOpenMs) : 'the last one stayed open —');
   }
 }
 
