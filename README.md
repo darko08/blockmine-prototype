@@ -50,13 +50,6 @@ A separate mini-game: https://darko08.github.io/blockmine-prototype/onebell/ · 
 - Hold on empty rock to go down; let go to climb. Press a node within lamp reach to stop there, then drag along its crack to swing.
 - Same block clock, oil, bag, hatch, knock and record rules.
 
-## The house in the 3D mine (`/3d/`, Home button)
-- A painted side-on room the miner walks into (`3d/home3d.js`); the rules are `3d/house3d.js` and `RULES.house`. Click the shelf to buy food from the Order, the stove to put in the coal he carried up, the leak to mend it with iron; the door or ← takes him out.
-- Art in `3d/house/`: `room.webp` and the pieces laid over it (sacks, coal scuttle, pot, wet floor, the family). Painted locally on this computer's graphics card with ComfyUI and FLUX.1 [schnell]; the pieces were painted into crops of the room and cut out with a soft edge.
-- Sounds (recordings only, free under the Pixabay Content License, made into seamless loops and levelled):
-  - `3d/house/rain.mp3`: "Rain on Roof or Window - Nature Sounds" by JuliusH, https://pixabay.com/sound-effects/nature-rain-on-roof-or-window-nature-sounds-8312/
-  - `3d/house/fire.mp3`: "Fire Crackling" by OxidVideos, https://pixabay.com/sound-effects/film-special-effects-fire-crackling-628732/
-
 ## Shared rules
 - A new block (live from mempool.space) rings the bell and opens the hatch. The block clock counts up from the moment it arrived (never a countdown) and shows how long the previous block stayed open.
 - If the live feed drops, the game pauses; a block missed during the outage never catches you.
