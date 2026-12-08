@@ -72,7 +72,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </style>
 <section id="title" class="screen">
  <h1>VAULT HOURS</h1>
- <p>Every promise of money in the city passes through the Clearing, seven storeys of vaults under the streets. For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.</p>
+ <p>Every promise of money in the city passes through the Clearing, ten floors of vaults under the streets. For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.</p>
  <div class="btns"><button class="btn go" id="bStart">START SHIFT</button><button class="btn" id="bHow">HOW IT WORKS</button></div>
  <div class="note">Playable prototype on points. No real money.</div>
 </section>
@@ -191,13 +191,15 @@ function resize(){dpr=Math.min(2,window.devicePixelRatio||1);cw=innerWidth;ch=in
 addEventListener('resize',resize);resize();
 
 // ---------- static world ----------
-const WS=1;const world=document.createElement('canvas');world.width=WW*WS;world.height=WH*WS;
+const WS=1;const ART={};const world=document.createElement('canvas');world.width=WW*WS;world.height=WH*WS;
 function noiseTile(a){const c=document.createElement('canvas');c.width=c.height=220;const x=c.getContext('2d'),d=x.createImageData(220,220);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255|0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()*a|0}x.putImageData(d,0,0);return c}
 function buildWorld(){
  const g=world.getContext('2d');g.scale(WS,WS);
  const pat=g.createPattern(noiseTile(34),'repeat');
  g.fillStyle='#040507';g.fillRect(0,0,WW,WH);
  // surface night: city, depot
+ if(ART.street){const im=ART.street,h=GROUND+14,w=h*im.width/im.height;for(let x=0;x<WW;x+=w)g.drawImage(im,x,0,w,h)}
+ else{
  let sk=g.createLinearGradient(0,0,0,GROUND);sk.addColorStop(0,'#0a0f17');sk.addColorStop(1,'#16202c');g.fillStyle=sk;g.fillRect(0,0,WW,GROUND);
  for(let x=0;x<WW;){const w=R(40,110),h=R(40,GROUND-20);g.fillStyle=mix('#0b1119','#111a25',Math.random());g.fillRect(x,GROUND-h,w,h);
   for(let wy=GROUND-h+8;wy<GROUND-10;wy+=12)for(let wx=x+6;wx<x+w-6;wx+=10)if(Math.random()<.07){g.fillStyle=Math.random()<.5?'#c79a4a':'#6f86a0';g.globalAlpha=R(.3,.8);g.fillRect(wx,wy,4,6);g.globalAlpha=1}
@@ -205,6 +207,7 @@ function buildWorld(){
  g.fillStyle='#0e131a';g.fillRect(20,GROUND-64,230,64);g.fillStyle='#151c25';g.fillRect(20,GROUND-70,230,8);
  g.fillStyle='#0a0d12';g.fillRect(64,GROUND-54,82,54);
  g.font='600 11px "Barlow Condensed",sans-serif';g.fillStyle='#4d5a68';g.fillText('TRAM DEPOT · KETTLE ST',150,GROUND-50);
+ }
  g.strokeStyle='#2b333d';g.lineWidth=2;for(const ry of [GROUND-3,GROUND-1]){g.beginPath();g.moveTo(250,ry);g.lineTo(WW,ry);g.stroke()}
  // levels
  for(let i=0;i<LV;i++){
@@ -214,6 +217,9 @@ function buildWorld(){
   const sy=i===0?GROUND:floorY(i-1);
   let sg=g.createLinearGradient(0,sy,0,c);sg.addColorStop(0,'#1d2127');sg.addColorStop(.15,'#111418');sg.addColorStop(1,'#0b0d10');g.fillStyle=sg;g.fillRect(0,sy,WW,c-sy);
   g.fillStyle=pat;g.fillRect(0,sy,WW,c-sy);
+  const wa=ART['wall'+(i<=2?0:i<=6?1:2)];
+  if(wa){const top=c-8,h=(f-top)/.951,w=Math.round(h*wa.width/wa.height);g.save();g.beginPath();g.rect(152,top,WW-304,f+16-top);g.clip();let n=0;for(let x=152;x<WW-152;x+=w,n++){if((n+i)%2){g.save();g.translate(x+w,top);g.scale(-1,1);g.drawImage(wa,0,0,w,h);g.restore()}else g.drawImage(wa,x,top,w,h)}g.restore()}
+  else{
   // wall
   let wg=g.createLinearGradient(0,c,0,f);wg.addColorStop(0,'#090b0e');wg.addColorStop(.18,wall);wg.addColorStop(.8,wall);wg.addColorStop(1,'#0b0c0e');
   g.fillStyle=wg;g.fillRect(152,c,WW-304,f-c);g.fillStyle=pat;g.globalAlpha=.55;g.fillRect(152,c,WW-304,f-c);g.globalAlpha=1;
@@ -225,8 +231,9 @@ function buildWorld(){
   const pc=['#2a3038','#22272e','#33302a'];
   for(let p=0;p<3;p++){const py=c+8+p*11,r=p===0?5:4;let pg=g.createLinearGradient(0,py-r,0,py+r);pg.addColorStop(0,'#55606c');pg.addColorStop(.35,pc[p]);pg.addColorStop(1,'#08090b');g.fillStyle=pg;g.fillRect(152,py-r,WW-304,r*2);
    for(let x=200+p*40;x<WW;x+=150){g.fillStyle='#121519';g.fillRect(x,py-r-1,8,r*2+2)}}
+  }
   // alcoves
-  for(const ax of AX){const aw=74,ah=128;let ag=g.createLinearGradient(ax-aw/2,0,ax+aw/2,0);ag.addColorStop(0,'#030405');ag.addColorStop(.5,'#07080a');ag.addColorStop(1,'#030405');g.fillStyle=ag;g.fillRect(ax-aw/2,f-ah,aw,ah);
+  for(const ax of AX){const aw=74,ah=128;if(ART.alcove){g.drawImage(ART.alcove,ax-aw/2-8,f-ah-10,aw+16,ah+10);continue}let ag=g.createLinearGradient(ax-aw/2,0,ax+aw/2,0);ag.addColorStop(0,'#030405');ag.addColorStop(.5,'#07080a');ag.addColorStop(1,'#030405');g.fillStyle=ag;g.fillRect(ax-aw/2,f-ah,aw,ah);
    g.fillStyle='rgba(255,255,255,.05)';g.fillRect(ax-aw/2-3,f-ah-3,aw+6,3);g.fillStyle='#14171b';g.fillRect(ax-aw/2-6,f-ah-6,6,ah+6);g.fillRect(ax+aw/2,f-ah-6,6,ah+6)}
   // props: crates and barrels
   for(let k=0;k<7;k++){let x=R(230,WW-230);if(AX.some(a=>Math.abs(a-x)<70)||VX.some(v=>Math.abs(v-x)<110))continue;
@@ -241,9 +248,9 @@ function buildWorld(){
   // fire door frame
   {const dx=doorX(i);g.fillStyle='#14181d';g.fillRect(dx-14,c,28,f-c);for(let y=c;y<c+22;y+=8){g.fillStyle=(y/8|0)%2?'#a37a1c':'#141414';g.fillRect(dx-14,y,28,8)}}
   // floor
-  let fg=g.createLinearGradient(0,f,0,f+16);fg.addColorStop(0,'#2a3038');fg.addColorStop(.2,'#14181d');fg.addColorStop(1,'#0b0d10');g.fillStyle=fg;g.fillRect(152,f,WW-304,16);
+  if(!wa){let fg=g.createLinearGradient(0,f,0,f+16);fg.addColorStop(0,'#2a3038');fg.addColorStop(.2,'#14181d');fg.addColorStop(1,'#0b0d10');g.fillStyle=fg;g.fillRect(152,f,WW-304,16);
   g.fillStyle='rgba(255,255,255,.08)';g.fillRect(152,f,WW-304,1);
-  for(let k=0;k<10;k++){const x=R(220,WW-80),w=R(40,140);g.fillStyle='rgba(120,150,180,.06)';g.beginPath();g.ellipse(x,f+5,w/2,3,0,0,Math.PI*2);g.fill()}
+  for(let k=0;k<10;k++){const x=R(220,WW-80),w=R(40,140);g.fillStyle='rgba(120,150,180,.06)';g.beginPath();g.ellipse(x,f+5,w/2,3,0,0,Math.PI*2);g.fill()}}
  }
  // stair wells at both ends, ladders switch sides every floor
  for(const x0 of [56,WW-152]){const y0=x0<WW/2?GROUND:ceilY(0);let shg=g.createLinearGradient(x0,0,x0+96,0);shg.addColorStop(0,'#050607');shg.addColorStop(.5,'#0d1013');shg.addColorStop(1,'#050607');g.fillStyle=shg;g.fillRect(x0,y0,96,floorY(LV-1)-y0+16);g.fillStyle=pat;g.fillRect(x0,y0,96,floorY(LV-1)-y0+16);
@@ -592,20 +599,23 @@ function drawVault(c,v){
  const f=floorY(v.lvl),cy=f-92,x=v.x,r=74;
  if(v.oa>.02){
   // interior
+  if(ART.inside){c.drawImage(ART.inside,x-88,cy-90,176,178);c.fillStyle=`rgba(0,0,0,${((4-v.left)/4*.7).toFixed(2)})`;c.fillRect(x-88,cy-90,176,178)}else{
   let ig=c.createLinearGradient(0,cy-90,0,cy+88);ig.addColorStop(0,'#3a2a10');ig.addColorStop(1,'#1a1208');c.fillStyle=ig;c.fillRect(x-88,cy-90,176,178);
   for(let s=0;s<3;s++){const sy=cy-50+s*42;c.fillStyle='#4a3a20';c.fillRect(x-80,sy,160,4);
    const n=Math.max(0,Math.min(6,Math.round(v.left*1.5-s)));for(let b=0;b<n;b++){let gg=c.createLinearGradient(0,sy-12,0,sy);gg.addColorStop(0,'#ffe08a');gg.addColorStop(1,'#a8701a');c.fillStyle=gg;c.fillRect(x-72+b*24,sy-11,20,11)}}
-  c.fillStyle='#2b2418';c.fillRect(x-80,cy+60,40,28);c.fillRect(x+30,cy+66,44,22);
+  c.fillStyle='#2b2418';c.fillRect(x-80,cy+60,40,28);c.fillRect(x+30,cy+66,44,22);}
   // swung door seen edge-on
-  const w=lerp(r,20,v.oa);c.save();c.translate(x+r+4-w,cy);c.fillStyle='#0b0d10';c.beginPath();c.ellipse(4,0,w,r,0,0,Math.PI*2);c.fill();
+  const w=lerp(r,20,v.oa);if(ART.door){c.drawImage(ART.door,x+r+4-2*w,cy-r-4,2*w,2*r+8);return}c.save();c.translate(x+r+4-w,cy);c.fillStyle='#0b0d10';c.beginPath();c.ellipse(4,0,w,r,0,0,Math.PI*2);c.fill();
   let dg=c.createLinearGradient(-w,0,w,0);dg.addColorStop(0,'#59626c');dg.addColorStop(.5,'#2b3036');dg.addColorStop(1,'#14171b');c.fillStyle=dg;c.beginPath();c.ellipse(0,0,w,r,0,0,Math.PI*2);c.fill();c.restore();
   return}
+ if(ART.door){c.drawImage(ART.door,x-r-8,cy-r-8,2*r+16,2*r+16)}else{
  let dg=c.createRadialGradient(x-24,cy-26,8,x,cy,r);dg.addColorStop(0,'#5b6570');dg.addColorStop(.6,'#2c3239');dg.addColorStop(1,'#15181c');
  c.fillStyle=dg;c.beginPath();c.arc(x,cy,r,0,Math.PI*2);c.fill();
  c.strokeStyle='#0c0e10';c.lineWidth=3;c.beginPath();c.arc(x,cy,r-10,0,Math.PI*2);c.stroke();
  for(let k=0;k<16;k++){const a=k/16*Math.PI*2;c.fillStyle='#808a94';c.beginPath();c.arc(x+Math.cos(a)*(r-5),cy+Math.sin(a)*(r-5),2.2,0,Math.PI*2);c.fill()}
  const rot=v.charged?T*3*(P&&P.drilling===v?1:0)+v.drill*6:0;
  c.save();c.translate(x,cy);c.rotate(rot);c.strokeStyle='#9aa3ad';c.lineWidth=5;for(let k=0;k<3;k++){c.rotate(Math.PI/3);c.beginPath();c.moveTo(-30,0);c.lineTo(30,0);c.stroke()}c.fillStyle='#c4ccd4';c.beginPath();c.arc(0,0,8,0,Math.PI*2);c.fill();c.restore();
+ }
  if(v.nine){c.strokeStyle='rgba(220,220,210,.35)';c.lineWidth=1.2;for(let k=0;k<8;k++){const sx=x-22+k*5+(k>3?8:0);c.beginPath();c.moveTo(sx,cy-20);c.lineTo(sx+2,cy+26+k%2*6);c.stroke()}}
  if(v.broken){c.fillStyle='rgba(10,8,6,.85)';c.beginPath();c.arc(x,cy,13,0,Math.PI*2);c.fill();c.strokeStyle='rgba(255,140,40,.35)';c.lineWidth=2;c.beginPath();c.arc(x,cy,16,0,Math.PI*2);c.stroke()}
  if(v.charged&&!v.broken){c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=7;c.beginPath();c.arc(x,cy,38,0,Math.PI*2);c.stroke();c.strokeStyle='#f0a22a';c.lineWidth=6;c.beginPath();c.arc(x,cy,38,-Math.PI/2,-Math.PI/2+v.drill*Math.PI*2);c.stroke()}
@@ -701,6 +711,11 @@ function hud(dt){
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);draw();hud(dt)}catch(e){console.error(e)}requestAnimationFrame(frame)}
 buildWorld();newShift();scheduleBell();blockT=R(10,40);startLive();
+// painted art: loaded from art/ next to the page; anything missing keeps the code-drawn look
+(function(){const F={wall0:'wall_cold',wall1:'wall_rust',wall2:'wall_gold',door:'vault_door',inside:'vault_inside',alcove:'alcove',street:'street',title:'title'};let left=Object.keys(F).length,got=0;
+ const done=()=>{if(--left)return;if(!got)return;const g=world.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,world.width,world.height);buildWorld();
+  if(ART.title)$('title').style.background=`linear-gradient(180deg,rgba(6,8,11,0) 35%,rgba(6,8,11,.9) 78%),url(${ART.title.src}) center/cover`};
+ for(const[k,f] of Object.entries(F)){const im=new Image();im.onload=()=>{ART[k]=im;got++;done()};im.onerror=done;im.src='art/'+f+'.webp'}})();
 const fontsReady=document.fonts&&document.fonts.ready;if(fontsReady)fontsReady.then(()=>{const g=world.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,world.width,world.height);buildWorld()});
 requestAnimationFrame(frame);
 window.__vh={get P(){return P},get guards(){return guards},get vaults(){return vaults},keys,startRun,openBoard,get mode(){return mode},forceBell:()=>{nextBell=T}};
