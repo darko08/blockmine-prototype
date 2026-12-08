@@ -19,6 +19,13 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
 - Block clock, live-feed handling and records work as in the rope version; the cutaway keeps its own record.
 - Test mode has a **Game speed** slider (0.25× to 8×) that speeds up everything: moving, oil, new nodes, stuns, the simulated blocks and the block clock.
 
+## Vault Hours (`/vault/`)
+- A separate heist game in the Clearing, the vaults under a city: 10 floors joined by switchback stairs, a locked gate on every way down (hold **E** to pick it), five vaults a floor. One file: `vault/index.html`, art drawn in code for now.
+- The bell is the next real Bitcoin block (mempool.space REST tip, then its WebSocket). If the feed is lost the bell falls back to a simulated one, about 10 minutes on average. **Fast practice** on the shift board uses a 2½-minute simulated bell. Guard routes come from the block hash.
+- Runs cost 300 points with one drill charge; extra charges 250, refunded if unused. A vault drops to 40% at each bell and fills over 2 minutes. Values per floor (busy shift, full): 290, 320, 360, 410, 480, 560, 660, 780, 1010, 1250, set by a simulator so no plan returns more than about 100% on average.
+- After the bell the doors seal in 3 seconds. Headlamp off: nearly black, half-speed drilling, but unseen; on: guards facing you spot it from far away. Hidden in an alcove with the lamp off, a passing guard does not see you. Spotted: the guard chases; he catches you only if he reaches you (drop the bag with **Q** to run faster).
+- Points only, kept in this browser. No money.
+
 ## One Bell (`/onebell/`)
 A separate mini-game: https://darko08.github.io/blockmine-prototype/onebell/ · test: add `?test=1`.
 - **The village** is the home screen (`onebell/village.js`, art in `onebell/assets/village/`: `hill.png` from Runway task 55c6ad24, the six buildings sliced from the sheet of task 4d6fd7f7). Everything is kept in this browser; points only, no money.
