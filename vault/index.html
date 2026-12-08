@@ -40,7 +40,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #seal{position:absolute;left:50%;top:64px;transform:translateX(-50%);text-align:center;font-family:"Saira Stencil One",sans-serif;color:#ffb347;font-size:clamp(24px,4.4vw,44px);text-shadow:0 0 18px rgba(255,140,0,.6),0 3px 0 #000;display:none}
 #seal small{display:block;font-family:"Barlow Condensed";font-size:.55em;color:#fff;letter-spacing:.1em}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 180px 40px rgba(200,20,20,0);transition:box-shadow .25s}
-#mute{position:fixed;right:14px;bottom:14px;z-index:6;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.5);font-size:15px}
+#mute{position:fixed;right:14px;bottom:14px;z-index:6;min-height:40px;padding:6px 14px;border-radius:3px;border:1px solid var(--line);background:rgba(0,0,0,.55);font-size:16px;font-weight:600;letter-spacing:.04em}
+#mute.off{color:#ff8a7a;border-color:rgba(255,138,122,.5)}
 @media(max-width:600px){#hud .tl{font-size:18px;top:10px;left:12px}#hud .tl small{display:none}#hud .tc{top:42px;font-size:16px}#hud .tc::before,#hud .tc::after{width:20px}#hud .tr{font-size:17px;top:10px;right:12px}#pulse{display:none}#kit{bottom:auto;top:70px;left:12px;font-size:15px}#mute{top:64px;bottom:auto;right:10px}#seal{top:96px}}
 </style>
 <div id="hud" hidden>
@@ -54,7 +55,7 @@ button{font:inherit;color:inherit;cursor:pointer}
  <div id="seal">VAULTS SEALING<small id="sealt">10.0</small></div>
 </div>
 <div id="vig"></div>
-<button id="mute" aria-label="Mute">SND</button>
+<button id="mute" aria-label="Sound on or off">SOUND ON · M</button>
 
 <style>
 .screen{position:fixed;inset:0;z-index:4;display:flex}
@@ -279,7 +280,9 @@ const sfx={
  drillOn:()=>{const c=AU.c;if(!c||AU.drill)return;const o=c.createOscillator();o.type='sawtooth';o.frequency.value=118;const o2=c.createOscillator();o2.type='square';o2.frequency.value=236;const lfo=c.createOscillator();lfo.frequency.value=13;const lg=c.createGain();lg.gain.value=22;lfo.connect(lg).connect(o.frequency);const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=1500;f.Q.value=1.2;const g=c.createGain();g.gain.value=.05;o.connect(f);o2.connect(f);f.connect(g).connect(AU.m);o.start();o2.start();lfo.start();AU.drill={o,o2,lfo,g}},
  drillOff:()=>{const d=AU.drill;if(!d)return;try{d.g.gain.setTargetAtTime(0,AU.c.currentTime,.05);d.o.stop(AU.c.currentTime+.3);d.o2.stop(AU.c.currentTime+.3);d.lfo.stop(AU.c.currentTime+.3)}catch(e){}AU.drill=null}
 };
-$('mute').onclick=()=>{auInit();AU.muted=!AU.muted;if(AU.m)AU.m.gain.value=AU.muted?0:.9;$('mute').textContent=AU.muted?'OFF':'SND'};
+function showMute(){const b=$('mute');b.textContent=AU.muted?'SOUND OFF · M':'SOUND ON · M';b.classList.toggle('off',AU.muted)}
+$('mute').onclick=()=>{AU.muted=!AU.muted;save.muted=AU.muted;persist();auInit();if(AU.m)AU.m.gain.value=AU.muted?0:.9;showMute();$('mute').blur()};
+AU.muted=!!save.muted;showMute();
 
 // ---------- state ----------
 let mode='title',T=0,shake=0,blockT=0,nextBell=0,sealing=0,doorClose=0,hatch=0;
@@ -361,7 +364,7 @@ $('bGo').onclick=()=>{auInit();if(save.pts<300){save.pts=2000;persist();renderBo
 
 // ---------- input ----------
 const KM={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyE:'act',Space:'act',ShiftLeft:'sneak',ShiftRight:'sneak'};
-addEventListener('keydown',e=>{auInit();const k=KM[e.code];if(k){keys[k]=true;if(mode==='run')e.preventDefault()}if(e.code==='KeyL')toggleLamp();if(e.code==='KeyC')keys.close=true;if(e.code==='KeyM')$('mute').click();if(e.code==='KeyQ')dropBag()});
+addEventListener('keydown',e=>{auInit();const k=KM[e.code];if(k){keys[k]=true;if(mode==='run')e.preventDefault()}if(e.code==='KeyL')toggleLamp();if(e.code==='KeyC')keys.close=true;if(e.code==='KeyM')$('mute').onclick();if(e.code==='KeyQ')dropBag()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
