@@ -14,23 +14,28 @@ TYPES={ # share, floors they try, charges, spot multiplier, escape chance, think
 def one_run(L,n,T,gm,rng,t0,bell_at):
     """returns outcome, list of door weights taken, duration"""
     spot=S.SPOT*T['spot'];esc=T['esc'];G=lambda f:S.nguards(f-1,gm);t=S.LADDER
+    br=[1 if T.get('bribe') else 0]
+    def caught():
+        if br[0]:br[0]=0;return False      # bribe: the first guard who catches you lets you go, once per run
+        return True
     for f in range(2,L+1):
         dt=S.CORR/S.WALK+S.GATE+S.LADDER
-        if rng.random()<1-math.exp(-spot*G(f-1)*dt) and rng.random()>esc: return 'caught',[],t
+        if rng.random()<1-math.exp(-spot*G(f-1)*dt) and rng.random()>esc and caught(): return 'caught',[],t
         t+=dt
     if t0+t>bell_at: return 'sealed',[],t
     got=[];kg=0;xw=0
     for k in range(n):
         dt=400/S.WALK+(3.05+.45*(L-1))+3.0+2.8
         if rng.random()<1-math.exp(-spot*3*G(L)*dt):
-            if rng.random()>esc: return 'caught',got,t
-            break
+            if rng.random()>esc:
+                if caught(): return 'caught',got,t
+            else: break
         t+=dt;xw+=400
         if t0+t>bell_at: return 'sealed',got,t
         got.append(W[L-1]*rng.uniform(.8,1.25));kg+=4*(1.4+.6*L)
     sf=1-.45*min(1,kg/30);up=(xw/S.WALK+(L-1)*(S.CORR/S.WALK+S.LADDER)+S.LADDER)/sf
     for f in range(L,0,-1):
-        if rng.random()<1-math.exp(-spot*G(f)*S.CORR/S.WALK/sf*.5) and rng.random()>esc*.8: return 'caught',got,t+up/2
+        if rng.random()<1-math.exp(-spot*G(f)*S.CORR/S.WALK/sf*.5) and rng.random()>esc*.8 and caught(): return 'caught',got,t+up/2
     if t0+t+up-S.SEAL>bell_at: return 'sealed',got,bell_at-t0
     return 'out',got,t+up
 def sim(N=100,hours=48,K=150000,seed_pot=30000,casual_bad=1.0,snipe=1.15,seed=1,quiet=False,ctrl=0):
@@ -71,19 +76,20 @@ def sim(N=100,hours=48,K=150000,seed_pot=30000,casual_bad=1.0,snipe=1.15,seed=1,
         pay=0
         if out=='out':
             for w in got:
-                want=w*(sc if ctrl else pot/K);v=min(want,pot);short+=want-v;pot-=v;pay+=v                          # locked at the pot's level, never more than the pot holds
-        P['paid']+=fee;P['won']+=pay;P['runs']+=1;outs[out]+=1
+                age=t-(bells[bi-1] if bi else 0)+(L-1)*(S.CORR/S.WALK+S.GATE+S.LADDER)+20
+                want=w*(sc if ctrl else pot/K)*(S.fill(age) if sim.fill else 1);v=min(want,pot);short+=want-v;pot-=v;pay+=v                          # locked at the pot's level, never more than the pot holds
+        P['paid']+=fee;P['won']+=pay;P['runs']+=1;P['out']=P.get('out',0)+(out=='out');outs[out]+=1
         minpot=min(minpot,pot);sser.append((t,sc if ctrl else pot/K))
         heapq.heappush(q,(t+dur+rng.uniform(*T['rest']),i))
-    res={}
+    res={};det={}
     for nm in names:
         ps=[p for p in players if p['type']==nm];pd=sum(p['paid'] for p in ps)
-        res[nm]=(len(ps),sum(p['runs'] for p in ps),100*sum(p['won'] for p in ps)/pd if pd else 0)
+        res[nm]=(len(ps),sum(p['runs'] for p in ps),100*sum(p['won'] for p in ps)/pd if pd else 0);rr=sum(p['runs'] for p in ps) or 1;det[nm]=(pd/rr,sum(p['won'] for p in ps)/rr,100*sum(p.get('out',0) for p in ps)/rr)
     late=[x for tt,x in sser if tt>END/2]
     tot=sum(p['paid'] for p in players)
-    return dict(short=short,res=res,house=house,house_pct=100*house/tot,pot_end=pot,minpot=minpot,s_mean=st.mean(late),s_cv=st.pstdev(late)/st.mean(late),s_min=min(late),s_max=max(late),runs=len(sser),outs=outs,
+    return dict(det=det,short=short,res=res,house=house,house_pct=100*house/tot,pot_end=pot,minpot=minpot,s_mean=st.mean(late),s_cv=st.pstdev(late)/st.mean(late),s_min=min(late),s_max=max(late),runs=len(sser),outs=outs,
                 t90=next((tt/3600 for tt,x in sser if abs(x-st.mean(late))<.1*st.mean(late)),None))
-sim.sref=1.0
+sim.sref=1.0;sim.fill=False
 def show(tag,r):
     print(f"\n== {tag} ==  runs {r['runs']}  house {r['house']:.0f} pts = {r['house_pct']:.2f}% of fees  pot end {r['pot_end']:.0f} (lowest ever {r['minpot']:.0f}; doors paid short by {r['short']:.0f})")
     print(f"   door scale: mean {r['s_mean']:.2f}, swings ±{100*r['s_cv']:.0f}%, range {r['s_min']:.2f}–{r['s_max']:.2f}; settles after {r['t90']:.1f} h; outcomes {r['outs']}")
