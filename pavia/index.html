@@ -184,7 +184,7 @@ const segX=k=>k%2===0?104:WW-104, segTop=k=>k===0?GROUND:floorY(k-1), doorX=i=>s
 const fillNow=()=>Math.min(1,.4+blockT/200), vv=v=>Math.round(v.base*fillNow());
 const topY=i=>SURF+i*LH, ceilY=i=>topY(i)+34, floorY=i=>topY(i)+LH-40;
 const VX=[520,1060,1600,2140,2680], AX=[300,790,1330,1870,2410,2900];
-const BASE=[275,300,340,390,460,540,640,760,980,1180], DRILLT=BASE.map((_,i)=>+(3.05+.45*i).toFixed(2));
+const BASE=[265,295,345,390,445,525,625,725,875,1130], DRILLT=BASE.map((_,i)=>+(3.05+.45*i).toFixed(2));
 const ACTS=[{n:'A QUIET WEEKNIGHT',m:.82,g:0,f:[62,78]},{n:'MARKET DAY',m:.95,g:1,f:[80,93]},{n:'PLEDGE FRIDAY',m:1,g:2,f:[93,99]}];
 const FLAVOR={out:['You counted it twice on the ladder. Father’s habit.','Brandonia’s brothers will be paid by Sunday. The tags you took had names on them.','Out through the cloister drain before the bell. Aldo says it was easy. It was not easy.','Lucia, widow, of San Michele. One wedding sheet. Two soldi. You did not take that one. Tonight.'],
  caught:['A friar’s lantern found your face. He said your name. He knows your father.','The satchel stays below with the brothers. So does your luck.'],
