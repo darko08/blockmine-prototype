@@ -31,6 +31,8 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
 
 - Guard radios: `vault/snd/radio2.mp3` and `radio3.mp3` (the two the user picked, mostly alternating) (Runway sound effects, loudness-normalised) play when two guards meet and every 16–34 s from the nearest patrolling guard on your floor, quieter and duller with distance, with a small 'kssht…' label over him. Falls back to the generated murmur if the files don't load.
 
+- Sound set (Dec 9, Runway sound effects in `vault/snd/`, peak-normalised): `amb` (looping vault ambience), `step` and `gstep` (player and guard footsteps; guard steps on your floor fade and dull with distance), `drill` (loop), `open`/`close` (vault door), `pick` (lock-pick loop at gates), `shout` (guard spots you), `murmur` (guards meeting). `play()`/`loopS()` use them once loaded; every call falls back to the old code-made sound. Radio bursts were turned down to .2 gain with a 650–2150 Hz low-pass after the user found them too loud and screechy.
+
 ## The Pawn of Pavia (`/pavia/`)
 - The Cardano version of Vault Hours: the same engine retold in Pavia, 1560, under the Monte di Pietà. Live: https://darko08.github.io/blockmine-prototype/pavia/ . One file, `pavia/index.html`, built from `vault/index.html` with new words, art, sounds and bell.
 - Story: Giovanni Battista Cardano, the mathematician's son, robs the pledge cellars with his brother Aldo. Friars with lanterns are the guards, oak doors with padlocks are the vaults (one pick each), burial niches are the hiding places, iron grilles drop at the bell. Seventh cellar, middle door: barred from inside, someone is knocking.
