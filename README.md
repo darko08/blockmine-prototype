@@ -35,6 +35,8 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
 
 - Dec 9 fixes (both games): a vault you robbed stays empty until the next bell (`save.lootL`, keyed by the bell block's hash, survives reloads), so the same easy vaults can't be farmed twice in one block. The number on a door is now exactly what you get (4 × one bar), with '~' only while the vault is still filling; it used to round to the nearest 10. Vault Hours: no footstep sounds at all, new all-steel door-closing sound.
 
+- Guard lines (`vault/snd/stop`, `dontmove`, `backup`, `nothing`): the shout when a chase starts is one of HEY! / STOP RIGHT THERE! / YOU! DON'T MOVE!. 1.5 s later the guard calls it in ('Intruder, send backup!') and the nearest other guard on that floor comes to investigate (new gameplay, not in the balance sim; it only makes a chase harder). A guard who chased and gave up says 'Must've been nothing.'
+
 ## The Pawn of Pavia (`/pavia/`)
 - The Cardano version of Vault Hours: the same engine retold in Pavia, 1560, under the Monte di Pietà. Live: https://darko08.github.io/blockmine-prototype/pavia/ . One file, `pavia/index.html`, built from `vault/index.html` with new words, art, sounds and bell.
 - Story: Giovanni Battista Cardano, the mathematician's son, robs the pledge cellars with his brother Aldo. Friars with lanterns are the guards, oak doors with padlocks are the vaults (one pick each), burial niches are the hiding places, iron grilles drop at the bell. Seventh cellar, middle door: barred from inside, someone is knocking.
