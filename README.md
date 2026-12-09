@@ -27,6 +27,8 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
 - Painted art in `vault/art/` (Runway, the vault-scene mock-up as style reference): three wall strips by depth (cold floors 1–3, rust 4–7, gold 8–10), vault door, vault interior, alcove, street and title. A missing file falls back to the code-drawn look. Runner and guards are painted sprites too (`run`, `climb`, `kneel`, `guard`); their legs are drawn in code so they can walk. Hiding steps the runner back into the alcove's shadow.
 - Points only, kept in this browser. No money.
 
+- Polish pass (Dec 9): runner and guards are cut-out rigs like Pavia (`rig_body`, `rig_leg`, `g_body`, `g_leg`, `g_arm`; Runway tasks 957d489f, 86d3f636), the guard's beam starts at the torch in his hand, the ladder climb no longer flips. Touch: `body.touch` moves the charges line and sound button out from under the controls, hides the duplicate lamp/close buttons, buttons read LAMP / SNEAK / USE and prompts are rewritten to match (`say()`), portrait shows a turn-your-phone note. Result card shows the deepest level. Link-preview tags added.
+
 ## The Pawn of Pavia (`/pavia/`)
 - The Cardano version of Vault Hours: the same engine retold in Pavia, 1560, under the Monte di Pietà. Live: https://darko08.github.io/blockmine-prototype/pavia/ . One file, `pavia/index.html`, built from `vault/index.html` with new words, art, sounds and bell.
 - Story: Giovanni Battista Cardano, the mathematician's son, robs the pledge cellars with his brother Aldo. Friars with lanterns are the guards, oak doors with padlocks are the vaults (one pick each), burial niches are the hiding places, iron grilles drop at the bell. Seventh cellar, middle door: barred from inside, someone is knocking.
