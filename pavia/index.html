@@ -561,13 +561,40 @@ function updPlayer(dt){
 
 // ---------- drawing ----------
 function view(){const z=cam.z,s=z*dpr;const sx2=(Math.random()-.5)*shake,sy2=(Math.random()-.5)*shake;return {s,ox:-(cam.x-cw/2/z)*s+sx2*dpr,oy:-(cam.y-ch/2/z)*s+sy2*dpr,x0:cam.x-cw/2/z,y0:cam.y-ch/2/z,w:cw/z,h:ch/z}}
+// Cut-out rig for Giovanni: one painting split into body, leg (used twice) and lantern arm, turned on joints.
+// Units are pixels of the source painting; the whole figure is 2391 tall and drawn 90 tall.
+const RIG={H:2391,hip:[585,1185],sh:[575,480],legTop:117,knee:[103,541],legLen:1202,legW:417,armPiv:[118,130],glass:[495,375,150,225],lamp:[570,488]};
+function rigDraw(c,x,y,f,ph,amp,k,p){
+ const B=ART.rig_body,L=ART.rig_leg,A=ART.rig_arm,s=90/RIG.H*k,KN=RIG.knee[1],LL=RIG.legLen,kf=KN/LL;
+ const leg=o=>{const q=ph+o;return[-.42*amp*Math.sin(q),amp*(.06+.8*Math.pow(Math.max(0,Math.cos(q)),1.6))]};
+ const legs=[leg(Math.PI),leg(0)];
+ const foot=([t,b])=>KN*Math.cos(t)+(LL-KN)*Math.cos(t+b);
+ const hipY=y-Math.max(foot(legs[0]),foot(legs[1]))*s;
+ c.save();c.translate(x,hipY);c.scale(f*s,s);
+ const drawLeg=([t,b],back)=>{c.save();if(back)c.filter=(c.filter&&c.filter!=='none'?c.filter+' ':'')+'brightness(.55)';c.rotate(t);
+  c.drawImage(L,0,0,L.width,L.height*kf,-RIG.legTop,0,RIG.legW,KN+4);
+  c.translate(RIG.knee[0]-RIG.legTop,KN);c.rotate(b);
+  c.drawImage(L,0,L.height*kf,L.width,L.height*(1-kf),-RIG.knee[0],0,RIG.legW,LL-KN);c.restore()};
+ drawLeg(legs[0],true);drawLeg(legs[1],false);
+ c.drawImage(B,-RIG.hip[0],-RIG.hip[1],B.width*5,B.height*5);
+ const aA=.05*amp*Math.sin(ph)-.02,ax=RIG.sh[0]-RIG.hip[0],ay=RIG.sh[1]-RIG.hip[1];
+ c.translate(ax,ay);c.rotate(aA);c.drawImage(A,-RIG.armPiv[0],-RIG.armPiv[1],A.width*5,A.height*5);
+ const g=RIG.glass;if(!p.lamp){c.fillStyle='rgba(16,11,7,.93)';c.fillRect(g[0]-RIG.armPiv[0],g[1]-RIG.armPiv[1],g[2],g[3])}
+ c.restore();
+ // where the lantern is, for the light
+ const lx=RIG.lamp[0]-RIG.armPiv[0],ly=RIG.lamp[1]-RIG.armPiv[1],ca=Math.cos(aA),sa=Math.sin(aA);
+ p.lampPos=[x+f*s*(ax+lx*ca-ly*sa),hipY+s*(ay+lx*sa+ly*ca)];
+}
 function drawRunner(c,x,y,p){
  if(ART.run){const f=p.face||1;c.save();c.translate(x,0);
-  if(p.st==='climb'&&ART.climb){const im=ART.climb,H=88,W=H*im.width/im.height;if(Math.floor(p.ph/2.2)%2)c.scale(-1,1);c.drawImage(im,-W/2,y-H,W,H);c.restore();return}
+  if(p.st==='climb'&&ART.climb){const im=ART.climb,H=88,W=H*im.width/im.height,lift=Math.abs(Math.sin(p.ph*.7))*2.2,sway=Math.sin(p.ph*.7)*.8;c.drawImage(im,-W/2+sway,y-H-lift,W,H);c.restore();return}
   c.scale(f,1);
   if(p.drilling&&ART.kneel){const im=ART.kneel,H=64,W=H*im.width/im.height,j=(Math.random()-.5)*1.2;c.drawImage(im,-W*.34+j,y-H+j,W,H);c.restore();return}
   const im=ART.run,H=90,W=H*im.width/im.height,hip=.6,hh=H*hip;
   const shutter=(ox,oy,k)=>{if(p.lamp)return;c.fillStyle='rgba(16,11,7,.94)';c.fillRect(ox+W*k*.865,oy+H*k*.285,W*k*.09,H*k*.06)};
+  if(ART.rig_body&&ART.rig_leg&&ART.rig_arm&&!p.drilling){c.restore();const mv=(keys.left||keys.right)&&p.st==='walk';
+   if(p.crouch){const deep=inAlcove(x)&&!p.lamp,k=deep?.82:.92;c.save();if(deep)c.filter='brightness(.28)';rigDraw(c,x,y-(deep?4:0),f,Math.PI/2,.14,k,p);c.restore();return}
+   rigDraw(c,x,y,f,mv?p.ph:Math.PI/2,mv?1:.14,1,p);return}
   if(p.crouch){const deep=inAlcove(x)&&!p.lamp,k=deep?.82:1;if(deep)c.filter='brightness(.28)';c.drawImage(im,-W*k/2,y-4-H*k,W*k,H*k);c.filter='none';shutter(-W*k/2,y-4-H*k,k);c.restore();return}
   const mv=(keys.left||keys.right)&&p.st==='walk';const k=mv?Math.sin(p.ph)*.34:0,bob=mv?Math.abs(Math.sin(p.ph))*1.6:0,top=y-H-bob,hy=top+hh;
   c.drawImage(im,0,0,im.width,im.height*hip,-W/2,top,W,hh+.5);
@@ -611,12 +638,14 @@ function drawRunner(c,x,y,p){
  if(p.lamp){c.fillStyle='#fff6dc';c.beginPath();c.arc(9*f,-47,2.4,0,Math.PI*2);c.fill()}
  c.restore();c.restore();
 }
-function lampAt(p){if(p.st==='climb')return[p.x+6,p.y-46];if(p.drilling)return[p.x+p.face*16,p.y-8];if(p.crouch)return[p.x+p.face*30,p.y-62];const W=90*155/280;return[p.x+p.face*W*(.91-.5),p.y-90*(1-.313)]}
+function lampAt(p){if(p.st==='climb')return[p.x+6,p.y-46];if(p.drilling)return[p.x+p.face*16,p.y-8];if(p.lampPos&&ART.rig_body)return p.lampPos;if(p.crouch)return[p.x+p.face*30,p.y-62];const W=90*155/280;return[p.x+p.face*W*(.91-.5),p.y-90*(1-.313)]}
 function torch(g){return ART.guard?[g.x+(96*180/280*(.85-.42))*g.dir,floorY(g.lvl)-96*(1-.33)+Math.sin(g.ang)*3]:[g.x+(3+Math.cos(g.ang)*24)*g.dir,floorY(g.lvl)-56+Math.sin(g.ang)*16]}
 function legs(c,x,hy,y,sw,w,col){c.lineCap='round';c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x-1,hy);c.lineTo(x-1+sw*.55,(hy+y)/2);c.lineTo(x-1+sw,y-3);c.moveTo(x+1,hy);c.lineTo(x+1-sw*.55,(hy+y)/2);c.lineTo(x+1-sw,y-3);c.stroke();c.fillStyle='#0a0a0b';c.fillRect(x-1+sw-3,y-5,11,5);c.fillRect(x+1-sw-3,y-5,11,5)}
 function drawGuard(c,g){
  if(ART.guard){const im=ART.guard,H=96,W=H*im.width/im.height,y=floorY(g.lvl),x=g.x,f=g.dir;const mv=['patrol','investigate','chase','return'].includes(g.st);const sw=mv?Math.sin(g.ph):0,bob=mv?Math.abs(Math.sin(g.ph))*2:0;
-  c.save();c.translate(x,y);c.scale(f,1);c.rotate(sw*.03);c.drawImage(im,-W*.42,-H-bob,W,H);c.restore();
+  const bob2=mv?Math.abs(Math.sin(g.ph))*1.1:0,cut=.72,top=-H-bob2,hy=top+H*cut,kk=sw*.07;
+  c.save();c.translate(x,y);c.scale(f,1);c.drawImage(im,0,0,im.width,im.height*cut,-W*.42,top,W,H*cut+.5);
+  c.save();c.beginPath();c.rect(-W,hy,W*2,H);c.clip();c.transform(1,0,kk,1,-kk*hy,0);c.drawImage(im,0,im.height*cut,im.width,im.height*(1-cut),-W*.42,hy,W,H*(1-cut)+bob2);c.restore();c.restore();
   if(g.st==='talk'){c.font='600 16px "EB Garamond",Georgia,serif';c.textAlign='center';c.fillStyle='rgba(200,208,216,.75)';c.fillText(['· · ·','mm…','· ·'][Math.floor(T*1.6+g.seed)%3],x,y-104);c.textAlign='left'}
   if(g.st==='suspect'||g.st==='chase'||g.bub>0){c.font='700 22px "EB Garamond",Georgia,serif';c.textAlign='center';c.fillStyle=g.sus>.6?'#ff5a46':'#ffd36b';c.fillText(g.sus>.6?'!':'?',x,y-104);c.textAlign='left'}
   return}
@@ -755,7 +784,7 @@ let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);draw();hud(dt)}catch(e){console.error(e)}requestAnimationFrame(frame)}
 buildWorld();scheduleBell();blockT=R(10,40);onBlock(14300000+(Math.random()*9000|0),rhex(64),true);newShift();pollLive();
 // painted art: loaded from art/ next to the page; anything missing keeps the code-drawn look
-(function(){const F={wall0:'wall_brick',wall1:'wall_stone',wall2:'wall_fresco',door:'door',inside:'inside',alcove:'alcove',street:'street',title:'title',run:'run',climb:'climb',kneel:'kneel',guard:'guard'};let left=Object.keys(F).length,got=0;
+(function(){const F={rig_body:'rig_body',rig_leg:'rig_leg',rig_arm:'rig_arm',wall0:'wall_brick',wall1:'wall_stone',wall2:'wall_fresco',door:'door',inside:'inside',alcove:'alcove',street:'street',title:'title',run:'run',climb:'climb',kneel:'kneel',guard:'guard'};let left=Object.keys(F).length,got=0;
  const done=()=>{if(--left)return;if(!got)return;const g=world.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,world.width,world.height);buildWorld();
   if(ART.title)$('title').style.background=`linear-gradient(180deg,rgba(8,6,5,0) 38%,rgba(8,6,5,.92) 80%),url(${ART.title.src}) center/cover`};
  for(const[k,f] of Object.entries(F)){const im=new Image();im.onload=()=>{ART[k]=im;got++;done()};im.onerror=done;im.src='art/'+f+'.webp'}})();
