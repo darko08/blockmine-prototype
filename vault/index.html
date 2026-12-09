@@ -292,7 +292,7 @@ function nz(buf,dur,ftype,freq,vol,q,when){const c=AU.c;if(!c)return;const t=c.c
 function tone(type,f1,f2,dur,vol,when){const c=AU.c;if(!c)return;const t=c.currentTime+(when||0);const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(AU.m);o.start(t);o.stop(t+dur+.05)}
 // recorded samples in snd/ replace the code-made sounds once they have loaded; every use falls back to the old sound until then
 AU.smp={};
-function loadSamples(){if(AU.smpAsked||!AU.c)return;AU.smpAsked=true;for(const n of ['murmur','amb','drill','open','close','pick','shout'])fetch('snd/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AU.c.decodeAudioData(b)).then(b=>{AU.smp[n]=b;if(n==='amb'&&!AU.amb)AU.amb=loopS('amb',.42)}).catch(()=>{})}
+function loadSamples(){if(AU.smpAsked||!AU.c)return;AU.smpAsked=true;for(const n of ['murmur','amb','drill','open','close','pick','shout','stop','dontmove','backup','nothing'])fetch('snd/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AU.c.decodeAudioData(b)).then(b=>{AU.smp[n]=b;if(n==='amb'&&!AU.amb)AU.amb=loopS('amb',.42)}).catch(()=>{})}
 function play(n,vol,o){const c=AU.c,b=AU.smp[n];if(!c||!b)return false;o=o||{};const s=c.createBufferSource();s.buffer=b;s.playbackRate.value=o.rate||1;const g=c.createGain();g.gain.value=vol;let last=s;if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;s.connect(f);last=f}last.connect(g).connect(AU.m);s.start();return true}
 function loopS(n,vol,lp){const c=AU.c,b=AU.smp[n];if(!c||!b)return null;const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.06;s.loopEnd=Math.max(.2,b.duration-.08);const g=c.createGain();g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(vol,c.currentTime+.12);if(lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;f.Q.value=.3;s.connect(f).connect(g).connect(AU.m)}else s.connect(g).connect(AU.m);s.start(0,.06);return{smp:true,stop(){try{g.gain.setTargetAtTime(0,c.currentTime,.05);s.stop(c.currentTime+.3)}catch(e){}}}}
 // guard radios: three short recorded-style bursts in snd/, played when guards meet and now and then from a patrolling guard nearby
@@ -305,7 +305,7 @@ const sfx={
  rung:()=>AU.c&&tone('triangle',R(380,440),300,.08,.05),
  clink:()=>{tone('sine',2200,2100,.25,.06);tone('sine',2950,2900,.3,.04,.03)},
  door:(k)=>{play(k,k==='open'?.75:.7)||sfx.grind(1)},
- shout:(v)=>play('shout',.7*v,{lp:1200+5000*v}),
+ shout:(v,k)=>play(k||'shout',.7*v,{lp:1200+5000*v}),
  alert:()=>{tone('square',520,520,.09,.05);tone('square',780,780,.12,.05,.1)},
  heart:()=>{tone('sine',70,40,.18,.35);tone('sine',62,38,.16,.25,.2)},
  knock:()=>{for(let k=0;k<3;k++)nz(AU.brown,.18,'lowpass',160,1.2,0,k*.62)},
@@ -468,7 +468,7 @@ function updGuard(g,dt){
  else if(g.st==='pause'){g.tm-=dt*(g.alert?1.6:1);if(g.tm<=0){g.dir*=-1;g.st='patrol'}}
  else if(g.st==='look'){g.tm-=dt;if(g.tm<1.6&&!g.flip){g.dir*=-1;g.flip=1}if(g.tm<.6&&g.flip===1){g.dir*=-1;g.flip=2}if(g.tm<=0)g.st='patrol'}
  else if(g.st==='investigate'){const d=g.tx-g.x;g.dir=Math.sign(d)||g.dir;g.x+=g.dir*g.sp*1.4*dt;if(Math.abs(d)<10){g.st='search';g.tm=3.2}}
- else if(g.st==='search'){g.tm-=dt;if(Math.floor(g.tm/1.05)!==Math.floor((g.tm+dt)/1.05))g.dir*=-1;if(g.tm<=0){g.st='return'}}
+ else if(g.st==='search'){g.tm-=dt;if(Math.floor(g.tm/1.05)!==Math.floor((g.tm+dt)/1.05))g.dir*=-1;if(g.tm<=0){g.st='return';if(g.chased){g.chased=false;if(mode==='run'&&P&&P.lvl===g.lvl&&Math.abs(P.x-g.x)<1000){const v=clamp(1-Math.abs(P.x-g.x)/1000,.2,1);play('nothing',.6*v,{lp:900+3500*v});float(g.x,floorY(g.lvl)-112,'“Must’ve been nothing.”','rgba(200,208,216,.8)')}}}}
  else if(g.st==='return'){const c=(g.mn+g.mx)/2;g.dir=Math.sign(c-g.x)||1;g.x+=g.dir*g.sp*dt;if(g.x>g.mn&&g.x<g.mx)g.st='patrol'}
  else if(g.st==='talk'){g.tm-=dt;if(g.tm<=0){g.st='patrol';g.meetK=R(25,40)}}
  else if(g.st==='suspect'){g.tm-=dt}
@@ -484,7 +484,11 @@ function updGuard(g,dt){
   const s=canSee(g);
   if(s>0){g.sus+=s*dt;g.last=P.x;
    if(g.sus>.22&&g.st!=='suspect'&&g.st!=='chase'){g.st='suspect';g.dir=Math.sign(P.x-g.x)||g.dir;g.tm=1;g.bub=2;sfx.alert();float(g.x,floorY(g.lvl)-96,'Who’s there?','#ffd36b')}
-   g.seenT=T;if(g.sus>.62&&g.st==='suspect'){g.st='chase';texts=texts.filter(t=>t.t!=='Who’s there?');float(g.x,floorY(g.lvl)-118,'HEY!','#ff5a46');sfx.shout(clamp(1-Math.abs(P.x-g.x)/700,.35,1))||sfx.alert()}
+   g.seenT=T;if(g.sus>.62&&g.st==='suspect'){g.st='chase';texts=texts.filter(t=>t.t!=='Who’s there?');const sh=[['shout','HEY!'],['stop','STOP RIGHT THERE!'],['dontmove','YOU! DON’T MOVE!']].filter(a=>a[0]==='shout'||AU.smp[a[0]]),pk=sh[Math.random()*sh.length|0],sv=clamp(1-Math.abs(P.x-g.x)/700,.35,1);
+    float(g.x,floorY(g.lvl)-118,pk[1],'#ff5a46');sfx.shout(sv,pk[0])||sfx.alert();g.chased=true;
+    // he calls it in: the nearest other guard on this floor comes to look
+    const lv=g.lvl,px=P.x;setTimeout(()=>{if(mode!=='run'||g.st!=='chase')return;play('backup',.5*sv,{lp:2600});float(g.x,floorY(lv)-134,'“Intruder, send backup!”','rgba(255,170,150,.9)');
+     let o=null,od=1e9;for(const q of guards){if(q===g||q.lvl!==lv||q.st==='chase'||q.st==='suspect')continue;const d=Math.abs(q.x-px);if(d<od){od=d;o=q}}if(o){o.st='investigate';o.tx=clamp(px,o.mn-80,o.mx+80);o.bub=1.4}},1500)}
    if(g.sus>1)g.sus=1;
   }else{g.sus=Math.max(0,g.sus-dt*(g.st==='chase'?.2:.32));if((g.st==='suspect'||g.st==='chase')&&g.sus<.18){g.st='investigate';g.tx=g.last||g.x;g.bub=1.5}}
   const hid=P.crouch&&inAlcove(P.x)&&!P.lamp,sawDive=g.seenT&&T-g.seenT<.7&&g.st==='chase';
