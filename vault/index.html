@@ -41,6 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #seal small{display:block;font-family:"Barlow Condensed";font-size:.55em;color:#fff;letter-spacing:.1em}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 180px 40px rgba(200,20,20,0);transition:box-shadow .25s}
 #mute{position:fixed;right:14px;bottom:14px;z-index:6;min-height:40px;padding:6px 14px;border-radius:3px;border:1px solid var(--line);background:rgba(0,0,0,.55);font-size:16px;font-weight:600;letter-spacing:.04em}
+body.helpOn #mute{display:none}
 #mute.off{color:#ff8a7a;border-color:rgba(255,138,122,.5)}
 @media(max-width:600px){#hud .tl{font-size:18px;top:10px;left:12px}#hud .tl small{display:none}#hud .tc{top:42px;font-size:16px}#hud .tc::before,#hud .tc::after{width:20px}#hud .tr{font-size:17px;top:10px;right:12px}#pulse{display:none}#kit{bottom:auto;top:70px;left:12px;font-size:15px}#mute{top:64px;bottom:auto;right:10px}#seal{top:96px}}
 </style>
@@ -117,11 +118,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card{width:min(520px,92vw);background:var(--panel);border:1px solid var(--line);padding:28px 30px;text-align:center;box-shadow:0 20px 60px #000}
 .card h2{font-family:"Saira Stencil One",sans-serif;font-weight:400;font-size:clamp(44px,8vw,64px);margin:0;line-height:1}
 .card .sum{font-size:24px;margin:10px 0 4px}.card .fl{color:#aeb6bf;font-style:italic;margin:12px 0 22px;font-size:19px}
-#help .card{text-align:left}#help ul{padding-left:1.1em;margin:10px 0 18px;color:#c3cad2}#help li{margin:6px 0}
+#help .card{text-align:left;max-height:calc(100vh - 24px);overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#help .x{position:sticky;top:0;float:right;margin:-10px -12px 0 0;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:rgba(0,0,0,.6);font-size:22px;line-height:1;z-index:1}#help ul{padding-left:1.1em;margin:10px 0 18px;color:#c3cad2}#help li{margin:6px 0}
 kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 6px;background:#1b2026}
 </style>
 <section id="result" class="screen" hidden><div class="card"><h2 id="rT">OUT</h2><div class="sum" id="rS"></div><div class="fl" id="rF"></div><button class="btn go" id="rGo">NEXT SHIFT</button></div></section>
 <section id="help" class="screen" hidden style="align-items:center;justify-content:center;background:rgba(4,5,7,.8)"><div class="card">
+ <button class="x" id="hX" aria-label="Back">✕</button>
  <h2 style="font-size:40px">HOW IT WORKS</h2>
  <ul>
   <li>Go down the service shaft, drill a vault, fill your bag, climb out.</li>
@@ -348,7 +351,7 @@ function endRun(kind){
  if(kind==='caught')sfx.caught();
  show('result');
 }
-function show(id){for(const s of ['title','board','result','help'])$(s).hidden=(s!==id);if(id==='hud'){for(const s of ['title','board','result','help'])$(s).hidden=true;$('hud').hidden=false}}
+function show(id){document.body.classList.toggle('helpOn',id==='help');for(const s of ['title','board','result','help'])$(s).hidden=(s!==id);if(id==='hud'){for(const s of ['title','board','result','help'])$(s).hidden=true;$('hud').hidden=false}}
 
 // ---------- board ui ----------
 function renderBoard(){
@@ -362,6 +365,8 @@ function openBoard(){newShift();mode='board';show('board');renderBoard()}
 $('bStart').onclick=()=>{auInit();openBoard()};
 $('bHow').onclick=()=>{auInit();show('help')};
 $('hBack').onclick=()=>{mode==='title'?show('title'):openBoard()};
+$('hX').onclick=()=>$('hBack').onclick();
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('help').hidden)$('hBack').onclick()});
 $('rGo').onclick=openBoard;
 $('cMinus').onclick=()=>{buy=Math.max(1,buy-1);renderBoard()};
 $('cPlus').onclick=()=>{buy=Math.min(4,buy+1);renderBoard()};
