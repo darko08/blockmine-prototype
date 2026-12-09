@@ -29,7 +29,7 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
 
 - Polish pass (Dec 9): runner and guards are cut-out rigs like Pavia (`rig_body`, `rig_leg`, `g_body`, `g_leg`, `g_arm`; Runway tasks 957d489f, 86d3f636), the guard's beam starts at the torch in his hand, the ladder climb no longer flips. Touch: `body.touch` moves the charges line and sound button out from under the controls, hides the duplicate lamp/close buttons, buttons read LAMP / SNEAK / USE and prompts are rewritten to match (`say()`), portrait shows a turn-your-phone note. Result card shows the deepest level. Link-preview tags added.
 
-- Guard radios: `vault/snd/radio1-3.mp3` (Runway sound effects, loudness-normalised) play when two guards meet and every 16–34 s from the nearest patrolling guard on your floor, quieter and duller with distance, with a small 'kssht…' label over him. Falls back to the generated murmur if the files don't load.
+- Guard radios: `vault/snd/radio2.mp3` and `radio3.mp3` (the two the user picked, mostly alternating) (Runway sound effects, loudness-normalised) play when two guards meet and every 16–34 s from the nearest patrolling guard on your floor, quieter and duller with distance, with a small 'kssht…' label over him. Falls back to the generated murmur if the files don't load.
 
 ## The Pawn of Pavia (`/pavia/`)
 - The Cardano version of Vault Hours: the same engine retold in Pavia, 1560, under the Monte di Pietà. Live: https://darko08.github.io/blockmine-prototype/pavia/ . One file, `pavia/index.html`, built from `vault/index.html` with new words, art, sounds and bell.

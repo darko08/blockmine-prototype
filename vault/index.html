@@ -292,8 +292,8 @@ function nz(buf,dur,ftype,freq,vol,q,when){const c=AU.c;if(!c)return;const t=c.c
 function tone(type,f1,f2,dur,vol,when){const c=AU.c;if(!c)return;const t=c.currentTime+(when||0);const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(AU.m);o.start(t);o.stop(t+dur+.05)}
 // guard radios: three short recorded-style bursts in snd/, played when guards meet and now and then from a patrolling guard nearby
 AU.radio=[];let radioT=12;
-function loadRadio(){if(AU.radioAsked||!AU.c)return;AU.radioAsked=true;for(const n of [1,2,3])fetch('snd/radio'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AU.c.decodeAudioData(b)).then(b=>AU.radio.push(b)).catch(()=>{})}
-function radio(vol){const c=AU.c;if(!c||AU.muted||!AU.radio.length)return false;const s=c.createBufferSource();s.buffer=AU.radio[Math.random()*AU.radio.length|0];const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900+3600*vol;const g=c.createGain();g.gain.value=.55*vol;s.connect(lp).connect(g).connect(AU.m);s.start();return true}
+function loadRadio(){if(AU.radioAsked||!AU.c)return;AU.radioAsked=true;for(const n of [2,3])fetch('snd/radio'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AU.c.decodeAudioData(b)).then(b=>AU.radio.push(b)).catch(()=>{})}
+function radio(vol){const c=AU.c;if(!c||AU.muted||!AU.radio.length)return false;const s=c.createBufferSource();AU.radioI=((AU.radioI||0)+(Math.random()<.75?1:0))%AU.radio.length;s.buffer=AU.radio[AU.radioI];const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900+3600*vol;const g=c.createGain();g.gain.value=.55*vol;s.connect(lp).connect(g).connect(AU.m);s.start();return true}
 function murmur(d,vol){const c=AU.c;if(!c||AU.muted)return;let t=0;while(t<d){const syl=R(.12,.32);nz(AU.brown,syl,'bandpass',R(220,420),.9*vol,4,t);t+=syl+R(.04,.3)}nz(AU.white,.25,'bandpass',1800,.05*vol,2,R(0,d))}
 const sfx={
  step:(soft)=>AU.c&&nz(AU.white,.07,'bandpass',R(700,1100),soft?.05:.16,1.2),
