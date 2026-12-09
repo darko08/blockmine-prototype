@@ -3,6 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>The Pawn of Pavia</title>
+<meta property="og:title" content="The Pawn of Pavia">
+<meta property="og:description" content="Pavia, 1560. Rob the pledge cellars by lantern light and get out before the bell drops the grilles. The bell rings on rare Cardano blocks.">
+<meta property="og:image" content="https://darko08.github.io/blockmine-prototype/pavia/art/title.webp">
+<meta property="og:url" content="https://darko08.github.io/blockmine-prototype/pavia/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#06080b">
 <meta name="claude:search" content="A playable side-view stealth game prototype set in Pavia, 1560. You creep down into the pledge cellars of the Monte di Pietà, pick oak doors, fill your satchel and climb out before the cathedral bell drops the iron grilles, while friars with lanterns walk the cellars. Dark painterly Renaissance look; the bell rings on rare Cardano blocks.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -77,7 +83,7 @@ body.helpOn #mute{display:none}
  <h1>THE PAWN<br>OF PAVIA</h1><div class="sub">Pavia, 1560</div>
  <p>Under the Monte di Pietà the poor of Pavia leave their coats, rings and wedding linen against a few soldi, each bundle with a paper tag and a name. Ten cellars down, older than the town, the donors keep their strongboxes. Nobody knows when the friars will close the ledger. When they do, the cathedral bell rings once and every iron grille drops.</p>
  <div class="btns"><button class="btn go" id="bStart">DESCEND</button><button class="btn" id="bHow">HOW IT WORKS</button></div>
- <div class="note">Playable prototype on points. No real money. The bell rings on rare Cardano blocks.</div>
+ <div class="note">Free to play on points. No real money. The bell rings on rare Cardano blocks.</div><div id="rot">Turn your phone sideways for a bigger view.</div>
 </section>
 
 <style>
@@ -149,6 +155,13 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
 <style>
 #touch{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-between;align-items:flex-end;padding:10px 12px 14px;pointer-events:none}
 #touch[hidden]{display:none}
+body.touch #lampBtn{display:none}
+body.touch #kit{bottom:auto;top:44px;left:14px;font-size:15px}
+body.touch #mute{top:auto;bottom:auto;top:50px;right:10px;min-height:32px;padding:3px 10px;font-size:13px;opacity:.85}
+body.touch #doorBtn{display:none}
+#rot{display:none}
+@media(orientation:portrait){body.touch #rot{display:block;margin-top:10px;color:#ffd98a;font-size:16px}}
+@media(max-width:560px){#touch .act{flex-wrap:wrap;justify-content:flex-end;max-width:200px;gap:6px}#touch .act button{width:58px;height:44px;font-size:13px}#touch .act .e{width:70px;height:70px;order:9;font-size:17px}}
 #touch .pad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;pointer-events:auto}
 #touch .act{display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
 @media(max-width:420px){#touch button{width:50px;height:50px}#touch .pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px)}#touch [data-k=drop],#touch [data-k=close]{font-size:13px}
@@ -158,7 +171,7 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
 </style>
 <div id="touch" hidden>
  <div class="pad"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
- <div class="act"><button data-k="close">CLOSE</button><button data-k="drop">DROP</button><button data-k="sneak">CREEP</button><button data-k="lampT">L</button><button data-k="act" class="e">E</button></div>
+ <div class="act"><button data-k="close">CLOSE</button><button data-k="drop">DROP</button><button data-k="sneak" style="font-size:13px">CREEP</button><button data-k="lampT" style="font-size:14px">LAMP</button><button data-k="act" class="e">USE</button></div>
 </div>
 
 <script>
@@ -301,7 +314,7 @@ AU.muted=!!save.muted;showMute();
 let mode='title',T=0,shake=0,blockT=0,nextBell=0,sealing=0,doorClose=0,hatch=0;
 let gates=[],shift=null,vaults=[],guards=[],sparks=[],drips=[],texts=[],lamps=[];
 let P=null,charges=1,buy=1,runCost=300,cam={x:WW/2,y:SURF+300,z:1},hintStage=0;
-const keys={};const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const keys={};const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;if(TOUCH)document.body.classList.add('touch');
 function ringBell(){if(sealing>0)return;blockT=0;
   if(mode==='run'){sealing=3;sfx.horn(1);sfx.grind(8);shake=10;float(P.x,P.y-110,'THE BELL','#ffc061')}
   else{sfx.horn(.35);shake=3;if(mode==='board')renderBoard()}}
@@ -404,7 +417,7 @@ for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
 
 // ---------- helpers ----------
 let promptTxt='',promptT=0;
-function say(t,d){promptTxt=t;promptT=d||.15}
+function say(t,d){if(TOUCH)t=t.replace(/\bE\b/g,'USE').replace(/\bL\b/g,'LAMP').replace(/\bQ\b/g,'DROP');promptTxt=t;promptT=d||.15}
 function noise(lvl,x,r){for(const g of guards){if(g.lvl!==lvl||g.st==='suspect'||g.st==='chase')continue;if(Math.abs(g.x-x)<r){g.st='investigate';g.tx=clamp(x,g.mn-80,g.mx+80);g.bub=1.4}}}
 function float(x,y,t,c){texts.push({x,y,t,c:c||'#c8ced6',l:2.2})}
 function inAlcove(x){return AX.some(a=>Math.abs(a-x)<30)}

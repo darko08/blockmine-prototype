@@ -3,6 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Vault Hours</title>
+<meta property="og:title" content="Vault Hours">
+<meta property="og:description" content="A stealth heist under the city. Crack vaults, fill your bag and get out before the next Bitcoin block rings the bell.">
+<meta property="og:image" content="https://darko08.github.io/blockmine-prototype/vault/art/title.webp">
+<meta property="og:url" content="https://darko08.github.io/blockmine-prototype/vault/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#06080b">
 <meta name="claude:search" content="A playable side-view stealth heist game prototype. You sneak down a service shaft into vaults under a city, drill vault doors, grab gold and climb out before an unpredictable bell seals the doors, while guards with flashlights patrol. Dark painterly cross-section look, like a stealth platformer or extraction game.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
@@ -42,6 +48,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 180px 40px rgba(200,20,20,0);transition:box-shadow .25s}
 #mute{position:fixed;right:14px;bottom:14px;z-index:6;min-height:40px;padding:6px 14px;border-radius:3px;border:1px solid var(--line);background:rgba(0,0,0,.55);font-size:16px;font-weight:600;letter-spacing:.04em}
 body.helpOn #mute{display:none}
+@media(min-width:701px){body.boardOn #mute{right:404px}}
+@media(max-width:700px){body.boardOn #mute{display:none}}
 #mute.off{color:#ff8a7a;border-color:rgba(255,138,122,.5)}
 @media(max-width:600px){#hud .tl{font-size:18px;top:10px;left:12px}#hud .tl small{display:none}#hud .tc{top:42px;font-size:16px}#hud .tc::before,#hud .tc::after{width:20px}#hud .tr{font-size:17px;top:10px;right:12px}#pulse{display:none}#kit{bottom:auto;top:70px;left:12px;font-size:15px}#mute{top:64px;bottom:auto;right:10px}#seal{top:96px}}
 </style>
@@ -75,7 +83,7 @@ body.helpOn #mute{display:none}
  <h1>VAULT HOURS</h1>
  <p>Every promise of money in the city passes through the Clearing, ten floors of vaults under the streets. For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.</p>
  <div class="btns"><button class="btn go" id="bStart">START SHIFT</button><button class="btn" id="bHow">HOW IT WORKS</button></div>
- <div class="note">Playable prototype on points. No real money.</div>
+ <div class="note">Free to play on points. No real money. The bell is the next real Bitcoin block.</div><div id="rot">Turn your phone sideways for a bigger view.</div>
 </section>
 
 <style>
@@ -117,12 +125,12 @@ body.helpOn #mute{display:none}
 #result{align-items:center;justify-content:center;background:rgba(4,5,7,.72)}
 .card{width:min(520px,92vw);background:var(--panel);border:1px solid var(--line);padding:28px 30px;text-align:center;box-shadow:0 20px 60px #000}
 .card h2{font-family:"Saira Stencil One",sans-serif;font-weight:400;font-size:clamp(44px,8vw,64px);margin:0;line-height:1}
-.card .sum{font-size:24px;margin:10px 0 4px}.card .fl{color:#aeb6bf;font-style:italic;margin:12px 0 22px;font-size:19px}
+.card .sum{font-size:24px;margin:10px 0 4px}.card .sub2{color:#8b949e;letter-spacing:.14em;font-size:15px;font-weight:600;margin-top:4px}.card .fl{color:#aeb6bf;font-style:italic;margin:12px 0 22px;font-size:19px}
 #help .card{text-align:left;max-height:calc(100vh - 24px);overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 #help .x{position:sticky;top:0;float:right;margin:-10px -12px 0 0;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:rgba(0,0,0,.6);font-size:22px;line-height:1;z-index:1}#help ul{padding-left:1.1em;margin:10px 0 18px;color:#c3cad2}#help li{margin:6px 0}
 kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 6px;background:#1b2026}
 </style>
-<section id="result" class="screen" hidden><div class="card"><h2 id="rT">OUT</h2><div class="sum" id="rS"></div><div class="fl" id="rF"></div><button class="btn go" id="rGo">NEXT SHIFT</button></div></section>
+<section id="result" class="screen" hidden><div class="card"><h2 id="rT">OUT</h2><div class="sub2" id="rL"></div><div class="sum" id="rS"></div><div class="fl" id="rF"></div><button class="btn go" id="rGo">NEXT SHIFT</button></div></section>
 <section id="help" class="screen" hidden style="align-items:center;justify-content:center;background:rgba(4,5,7,.8)"><div class="card">
  <button class="x" id="hX" aria-label="Back">✕</button>
  <h2 style="font-size:40px">HOW IT WORKS</h2>
@@ -146,6 +154,13 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
 <style>
 #touch{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-between;align-items:flex-end;padding:10px 12px 14px;pointer-events:none}
 #touch[hidden]{display:none}
+body.touch #lampBtn{display:none}
+body.touch #kit{bottom:auto;top:44px;left:14px;font-size:15px}
+body.touch #mute{top:auto;bottom:auto;top:50px;right:10px;min-height:32px;padding:3px 10px;font-size:13px;opacity:.85}
+body.touch #doorBtn{display:none}
+#rot{display:none}
+@media(orientation:portrait){body.touch #rot{display:block;margin-top:10px;color:#ffd98a;font-size:16px}}
+@media(max-width:560px){#touch .act{flex-wrap:wrap;justify-content:flex-end;max-width:200px;gap:6px}#touch .act button{width:58px;height:44px;font-size:13px}#touch .act .e{width:70px;height:70px;order:9;font-size:17px}}
 #touch .pad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;pointer-events:auto}
 #touch .act{display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
 @media(max-width:420px){#touch button{width:50px;height:50px}#touch .pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px)}#touch [data-k=drop],#touch [data-k=close]{font-size:13px}
@@ -155,7 +170,7 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
 </style>
 <div id="touch" hidden>
  <div class="pad"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
- <div class="act"><button data-k="close">CLOSE</button><button data-k="drop">DROP</button><button data-k="sneak">SNK</button><button data-k="lampT">L</button><button data-k="act" class="e">E</button></div>
+ <div class="act"><button data-k="close">CLOSE</button><button data-k="drop">DROP</button><button data-k="sneak" style="font-size:13px">SNEAK</button><button data-k="lampT" style="font-size:14px">LAMP</button><button data-k="act" class="e">USE</button></div>
 </div>
 
 <script>
@@ -298,7 +313,7 @@ AU.muted=!!save.muted;showMute();
 let mode='title',T=0,shake=0,blockT=0,nextBell=0,sealing=0,doorClose=0,hatch=0;
 let gates=[],shift=null,vaults=[],guards=[],sparks=[],drips=[],texts=[],lamps=[];
 let P=null,charges=1,buy=1,runCost=300,cam={x:WW/2,y:SURF+300,z:1},hintStage=0;
-const keys={};const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const keys={};const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;if(TOUCH)document.body.classList.add('touch');
 function ringBell(){if(sealing>0)return;blockT=0;if(!live.hash)live.seed=null;
   if(mode==='run'){sealing=3;sfx.horn(1);sfx.grind(8);shake=10;float(P.x,P.y-110,'THE BELL','#ffb347')}
   else{sfx.horn(.35);shake=3;if(mode==='board')renderBoard()}}
@@ -344,14 +359,14 @@ function endRun(kind){
  save.pts+=haul+refund;save.runs++;const net=haul+refund-runCost;
  save.ledger.unshift({d:Math.max(1,P.deep),n:net,k:kind});save.ledger=save.ledger.slice(0,6);persist();
  mode='result';$('vig').style.boxShadow='none';$('hud').hidden=true;$('touch').hidden=true;
- const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN'}[kind];
+ const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN'}[kind];$('rL').textContent='DEEPEST · LEVEL '+Math.max(1,P.deep);
  $('rT').textContent=T2;$('rT').style.color=kind==='out'?'#e3a845':kind==='empty'?'#d8dde3':'#d9473b';
  $('rS').textContent=kind==='out'?`Haul ${haul.toLocaleString()} · run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net>0?'+':''}${net.toLocaleString()}`:kind==='empty'?`Run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net}`:`Run cost ${runCost} lost${P.val?' · '+P.val.toLocaleString()+' left below':''}`;
  const fl=FLAVOR[kind];$('rF').textContent=fl[Math.random()*fl.length|0];
  if(kind==='caught')sfx.caught();
  show('result');
 }
-function show(id){document.body.classList.toggle('helpOn',id==='help');for(const s of ['title','board','result','help'])$(s).hidden=(s!==id);if(id==='hud'){for(const s of ['title','board','result','help'])$(s).hidden=true;$('hud').hidden=false}}
+function show(id){document.body.classList.toggle('boardOn',id==='board');document.body.classList.toggle('helpOn',id==='help');for(const s of ['title','board','result','help'])$(s).hidden=(s!==id);if(id==='hud'){for(const s of ['title','board','result','help'])$(s).hidden=true;$('hud').hidden=false}}
 
 // ---------- board ui ----------
 function renderBoard(){
@@ -386,7 +401,7 @@ for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
 
 // ---------- helpers ----------
 let promptTxt='',promptT=0;
-function say(t,d){promptTxt=t;promptT=d||.15}
+function say(t,d){if(TOUCH)t=t.replace(/\bE\b/g,'USE').replace(/\bL\b/g,'LAMP').replace(/\bQ\b/g,'DROP');promptTxt=t;promptT=d||.15}
 function noise(lvl,x,r){for(const g of guards){if(g.lvl!==lvl||g.st==='suspect'||g.st==='chase')continue;if(Math.abs(g.x-x)<r){g.st='investigate';g.tx=clamp(x,g.mn-80,g.mx+80);g.bub=1.4}}}
 function float(x,y,t,c){texts.push({x,y,t,c:c||'#c8ced6',l:2.2})}
 function inAlcove(x){return AX.some(a=>Math.abs(a-x)<30)}
@@ -543,11 +558,35 @@ function updPlayer(dt){
 
 // ---------- drawing ----------
 function view(){const z=cam.z,s=z*dpr;const sx2=(Math.random()-.5)*shake,sy2=(Math.random()-.5)*shake;return {s,ox:-(cam.x-cw/2/z)*s+sx2*dpr,oy:-(cam.y-ch/2/z)*s+sy2*dpr,x0:cam.x-cw/2/z,y0:cam.y-ch/2/z,w:cw/z,h:ch/z}}
+// Cut-out rigs: each character is one painting split into body, leg (drawn twice, the back one darker) and, for the guard,
+// the torch arm, turned at hips, knees and shoulder. Units are source-painting pixels; the lowest foot sets the hip height.
+const RIGS={run:{H:2393,px:86,hip:[600,1150],legTop:135,knee:[146,560],legLen:1243,legW:418,k:5,body:'rig_body',leg:'rig_leg'},
+ guard:{H:1622,px:92,hip:[190,790],legTop:88,knee:[107,400],legLen:832,legW:302,k:4,body:'g_body',leg:'g_leg',arm:'g_arm',sh:[190,290],armPiv:[70,65],tip:[585,137]}};
+const rigOk=n=>{const R=RIGS[n];return ART[R.body]&&ART[R.leg]&&(!R.arm||ART[R.arm])};
+function rigDraw(c,n,x,y,f,ph,amp,k,o){
+ const R=RIGS[n],B=ART[R.body],L=ART[R.leg],s=R.px/R.H*k,KN=R.knee[1],LL=R.legLen,kf=KN/LL;
+ const leg=q=>[-.42*amp*Math.sin(q),amp*(.06+.8*Math.pow(Math.max(0,Math.cos(q)),1.6))];
+ const legs=[leg(ph+Math.PI),leg(ph)],foot=([t,b])=>KN*Math.cos(t)+(LL-KN)*Math.cos(t+b);
+ const hipY=y-Math.max(foot(legs[0]),foot(legs[1]))*s,flt=c.filter&&c.filter!=='none'?c.filter+' ':'';
+ c.save();c.translate(x,hipY);c.scale(f*s,s);
+ const drawLeg=([t,b],back)=>{c.save();if(back)c.filter=flt+'brightness(.55)';c.rotate(t);
+  c.drawImage(L,0,0,L.width,L.height*kf,-R.legTop,0,R.legW,KN+4);
+  c.translate(R.knee[0]-R.legTop,KN);c.rotate(b);
+  c.drawImage(L,0,L.height*kf,L.width,L.height*(1-kf),-R.knee[0],0,R.legW,LL-KN);c.restore()};
+ drawLeg(legs[0],true);drawLeg(legs[1],false);
+ c.drawImage(B,-R.hip[0],-R.hip[1],B.width*R.k,B.height*R.k);
+ if(R.arm){const A=ART[R.arm],aa=(o&&o.aim||0)+.015*amp*Math.sin(ph);c.translate(R.sh[0]-R.hip[0],R.sh[1]-R.hip[1]);c.rotate(aa);c.drawImage(A,-R.armPiv[0],-R.armPiv[1],A.width*R.k,A.height*R.k)}
+ c.restore();return hipY}
+function guardTip(g){const R=RIGS.guard,s=R.px/R.H,aa=g.ang*.6,lx=R.tip[0]-R.armPiv[0],ly=R.tip[1]-R.armPiv[1],ca=Math.cos(aa),sa=Math.sin(aa);
+ return[g.x+g.dir*s*(R.sh[0]-R.hip[0]+lx*ca-ly*sa),floorY(g.lvl)-(R.H-R.hip[1])*s+s*(R.sh[1]-R.hip[1]+lx*sa+ly*ca)]}
 function drawRunner(c,x,y,p){
  if(ART.run){const f=p.face||1;c.save();c.translate(x,0);
-  if(p.st==='climb'&&ART.climb){const im=ART.climb,H=88,W=H*im.width/im.height;if(Math.floor(p.ph/2.2)%2)c.scale(-1,1);c.drawImage(im,-W/2,y-H,W,H);c.restore();return}
+  if(p.st==='climb'&&ART.climb){const im=ART.climb,H=88,W=H*im.width/im.height,lift=Math.abs(Math.sin(p.ph*.7))*2.2,sway=Math.sin(p.ph*.7)*.8;c.drawImage(im,-W/2+sway,y-H-lift,W,H);c.restore();return}
   c.scale(f,1);
   if(p.drilling&&ART.kneel){const im=ART.kneel,H=64,W=H*im.width/im.height,j=(Math.random()-.5)*1.2;c.drawImage(im,-W*.34+j,y-H+j,W,H);c.restore();return}
+  if(rigOk('run')&&!p.drilling){c.restore();const mv=(keys.left||keys.right)&&p.st==='walk';
+   if(p.crouch){const deep=inAlcove(x)&&!p.lamp,k=deep?.82:.9;c.save();if(deep)c.filter='brightness(.28)';rigDraw(c,'run',x,y-(deep?4:0),f,Math.PI/2,.14,k);c.restore();return}
+   rigDraw(c,'run',x,y,f,mv?p.ph:Math.PI/2,mv?1:.14,1);return}
   const im=ART.run,H=86,W=H*im.width/im.height,cut=.649,uh=H*cut;
   if(p.crouch){const deep=inAlcove(x)&&!p.lamp,k=deep?.82:1;if(deep)c.filter='brightness(.28)';c.drawImage(im,-W*k/2,y-4-H*k,W*k,H*k);c.filter='none';c.restore();return}
   const mv=(keys.left||keys.right)&&p.st==='walk';const sw=mv?Math.sin(p.ph)*9:0,bob=mv?Math.abs(Math.sin(p.ph))*1.6:0;
@@ -589,9 +628,14 @@ function drawRunner(c,x,y,p){
  if(p.lamp){c.fillStyle='#fff6dc';c.beginPath();c.arc(9*f,-47,2.4,0,Math.PI*2);c.fill()}
  c.restore();c.restore();
 }
-function torch(g){return ART.guard?[g.x+25*g.dir,floorY(g.lvl)-64+Math.sin(g.ang)*4]:[g.x+(3+Math.cos(g.ang)*24)*g.dir,floorY(g.lvl)-56+Math.sin(g.ang)*16]}
+function torch(g){if(rigOk('guard'))return guardTip(g);return ART.guard?[g.x+25*g.dir,floorY(g.lvl)-64+Math.sin(g.ang)*4]:[g.x+(3+Math.cos(g.ang)*24)*g.dir,floorY(g.lvl)-56+Math.sin(g.ang)*16]}
 function legs(c,x,hy,y,sw,w,col){c.lineCap='round';c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x-1,hy);c.lineTo(x-1+sw*.55,(hy+y)/2);c.lineTo(x-1+sw,y-3);c.moveTo(x+1,hy);c.lineTo(x+1-sw*.55,(hy+y)/2);c.lineTo(x+1-sw,y-3);c.stroke();c.fillStyle='#0a0a0b';c.fillRect(x-1+sw-3,y-5,11,5);c.fillRect(x+1-sw-3,y-5,11,5)}
 function drawGuard(c,g){
+ if(rigOk('guard')){const x=g.x,y=floorY(g.lvl),mv=['patrol','investigate','chase','return'].includes(g.st);
+  rigDraw(c,'guard',x,y,g.dir,mv?g.ph:Math.PI/2,mv?(g.st==='chase'?1:.8):.14,1,{aim:g.ang*.6});
+  if(g.st==='talk'){c.font='600 16px "Barlow Condensed",sans-serif';c.textAlign='center';c.fillStyle='rgba(200,208,216,.75)';c.fillText(['· · ·','mm…','· ·'][Math.floor(T*1.6+g.seed)%3],x,y-104);c.textAlign='left'}
+  if(g.st==='suspect'||g.st==='chase'||g.bub>0){c.font='700 22px "Barlow Condensed",sans-serif';c.textAlign='center';c.fillStyle=g.sus>.6?'#ff5a46':'#ffd36b';c.fillText(g.sus>.6?'!':'?',x,y-104);c.textAlign='left'}
+  return}
  if(ART.guard){const im=ART.guard,H=92,W=H*im.width/im.height,cut=.534,uh=H*cut,y=floorY(g.lvl),x=g.x,f=g.dir;const mv=['patrol','investigate','chase','return'].includes(g.st);const sw=mv?Math.sin(g.ph)*8:0,bob=mv?Math.abs(Math.sin(g.ph))*1.5:0;
   c.save();c.translate(x,0);c.scale(f,1);legs(c,-3,y-H+uh-4,y,sw,8,'#141a26');c.drawImage(im,0,0,im.width,im.height*cut,-W/2,y-H-bob,W,uh);c.restore();
   if(g.st==='talk'){c.font='600 16px "Barlow Condensed",sans-serif';c.textAlign='center';c.fillStyle='rgba(200,208,216,.75)';c.fillText(['· · ·','mm…','· ·'][Math.floor(T*1.6+g.seed)%3],x,y-104);c.textAlign='left'}
@@ -686,7 +730,7 @@ function draw(){
  for(let k=0;k<LV;k++)hole(segX(k),floorY(k)-60,80,.35);
  for(const v of vaults){if(v.oa>.02)hole(v.x,floorY(v.lvl)-90,210,.85*v.oa);if(v.nine)hole(v.x,floorY(v.lvl)-180,40,.4)}
  for(const g of guards){const [ox,oy]=torch(g);cone(ox,oy,g.ang,360,.3,.92,g.dir);hole(g.x,floorY(g.lvl)-40,46,.35)}
- if(mode==='run'&&P){const hy=P.y-(P.st==='climb'?74:P.crouch?40:P.drilling?52:78);if(P.lamp){cone(P.x+(ART.run?14:8)*P.face,hy,.12,340,.36,.95,P.face);hole(P.x,P.y-40,150,.8)}else hole(P.x,P.y-40,58,.5)}
+ if(mode==='run'&&P){const hy=P.y-(P.st==='climb'?74:P.crouch?40:P.drilling?52:78);if(P.lamp){cone(P.x+(ART.run?11:8)*P.face,hy+(rigOk('run')&&P.st==='walk'&&!P.crouch?-4:0),.12,340,.36,.95,P.face);hole(P.x,P.y-40,150,.8)}else hole(P.x,P.y-40,58,.5)}
  for(const sp of sparks)hole(sp.x,sp.y,40,.5);
  if(sealing>0){const b=.5+.5*Math.sin(T*9);for(let i=0;i<LV;i++)for(let x=300;x<WW-200;x+=520)hole(x,ceilY(i)+40,240,.5*b)}
  c.setTransform(1,0,0,1,0,0);c.drawImage(sc,0,0);
@@ -732,7 +776,7 @@ let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);draw();hud(dt)}catch(e){console.error(e)}requestAnimationFrame(frame)}
 buildWorld();newShift();scheduleBell();blockT=R(10,40);startLive();
 // painted art: loaded from art/ next to the page; anything missing keeps the code-drawn look
-(function(){const F={wall0:'wall_cold',wall1:'wall_rust',wall2:'wall_gold',door:'vault_door',inside:'vault_inside',alcove:'alcove',street:'street',title:'title',run:'run',climb:'climb',kneel:'kneel',guard:'guard'};let left=Object.keys(F).length,got=0;
+(function(){const F={rig_body:'rig_body',rig_leg:'rig_leg',g_body:'g_body',g_leg:'g_leg',g_arm:'g_arm',wall0:'wall_cold',wall1:'wall_rust',wall2:'wall_gold',door:'vault_door',inside:'vault_inside',alcove:'alcove',street:'street',title:'title',run:'run',climb:'climb',kneel:'kneel',guard:'guard'};let left=Object.keys(F).length,got=0;
  const done=()=>{if(--left)return;if(!got)return;const g=world.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,world.width,world.height);buildWorld();
   if(ART.title)$('title').style.background=`linear-gradient(180deg,rgba(6,8,11,0) 35%,rgba(6,8,11,.9) 78%),url(${ART.title.src}) center/cover`};
  for(const[k,f] of Object.entries(F)){const im=new Image();im.onload=()=>{ART[k]=im;got++;done()};im.onerror=done;im.src='art/'+f+'.webp'}})();
