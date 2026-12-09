@@ -290,6 +290,10 @@ function auInit(){if(AU.c){AU.c.resume&&AU.c.resume();return}try{const A=window.
 }catch(e){}}
 function nz(buf,dur,ftype,freq,vol,q,when){const c=AU.c;if(!c)return;const t=c.currentTime+(when||0);const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type=ftype;f.frequency.value=freq;if(q)f.Q.value=q;const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(AU.m);s.start(t,Math.random());s.stop(t+dur+.05)}
 function tone(type,f1,f2,dur,vol,when){const c=AU.c;if(!c)return;const t=c.currentTime+(when||0);const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(AU.m);o.start(t);o.stop(t+dur+.05)}
+// guard radios: three short recorded-style bursts in snd/, played when guards meet and now and then from a patrolling guard nearby
+AU.radio=[];let radioT=12;
+function loadRadio(){if(AU.radioAsked||!AU.c)return;AU.radioAsked=true;for(const n of [1,2,3])fetch('snd/radio'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AU.c.decodeAudioData(b)).then(b=>AU.radio.push(b)).catch(()=>{})}
+function radio(vol){const c=AU.c;if(!c||AU.muted||!AU.radio.length)return false;const s=c.createBufferSource();s.buffer=AU.radio[Math.random()*AU.radio.length|0];const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900+3600*vol;const g=c.createGain();g.gain.value=.55*vol;s.connect(lp).connect(g).connect(AU.m);s.start();return true}
 function murmur(d,vol){const c=AU.c;if(!c||AU.muted)return;let t=0;while(t<d){const syl=R(.12,.32);nz(AU.brown,syl,'bandpass',R(220,420),.9*vol,4,t);t+=syl+R(.04,.3)}nz(AU.white,.25,'bandpass',1800,.05*vol,2,R(0,d))}
 const sfx={
  step:(soft)=>AU.c&&nz(AU.white,.07,'bandpass',R(700,1100),soft?.05:.16,1.2),
@@ -414,6 +418,8 @@ function sf(){return 1-.45*Math.min(1,P.kg/CAP)}
 // ---------- update ----------
 function update(dt){
  T+=dt;blockT+=dt;
+ if(mode==='run'&&P){loadRadio();radioT-=dt;if(radioT<=0){radioT=R(16,34);let best=null,bd=1300;for(const g of guards){if(g.lvl!==P.lvl||g.st!=='patrol')continue;const d=Math.abs(g.x-P.x);if(d<bd){bd=d;best=g}}
+   if(best&&radio(clamp(1-bd/1300,.12,1)))float(best.x,floorY(best.lvl)-112,'kssht…','rgba(200,208,216,.7)')}}
  if(!useLive()&&T>=nextBell&&sealing<=0){scheduleBell();ringBell()}
  if(sealing>0){sealing-=dt;doorClose=clamp((3-sealing)/2.4,0,1);hatch=clamp((3-sealing)/3,0,1);
   if(sealing<=0){sealing=0;if(mode==='run'&&P.st!=='out')endRun('sealed');setTimeout(()=>{if(sealing<=0){doorClose=0;hatch=0}},400)}}
@@ -460,7 +466,7 @@ function updGuard(g,dt){
  g.x=clamp(g.x,260,WW-260);
  g.meetK=Math.max(0,(g.meetK||0)-dt);
  if((g.st==='patrol'||g.st==='pause')&&!g.meetK){for(const o of guards){if(o===g||o.lvl!==g.lvl||o.meetK||(o.st!=='patrol'&&o.st!=='pause'))continue;if(Math.abs(o.x-g.x)<46){const tt=R(4,7);for(const q of [g,o]){q.st='talk';q.tm=tt;q.meetK=1}g.dir=Math.sign(o.x-g.x)||1;o.dir=-g.dir;
-   if(mode==='run'&&P&&P.lvl===g.lvl&&Math.abs(P.x-g.x)<1100)murmur(tt,clamp(1-Math.abs(P.x-g.x)/1100,.15,1));break}}}
+   if(mode==='run'&&P&&P.lvl===g.lvl&&Math.abs(P.x-g.x)<1100){const v=clamp(1-Math.abs(P.x-g.x)/1100,.15,1);radio(v);murmur(tt,v*(AU.radio.length?.45:1))}break}}}
  if(mode==='run'){for(const v of vaults){if(v.lvl!==g.lvl||v.found||v.oa<.3)continue;const dx=v.x-g.x;if((Math.sign(dx)===g.dir&&Math.abs(dx)<300)||Math.abs(dx)<70){v.found=true;float(g.x,floorY(g.lvl)-118,'Bay '+String(v.lvl*4+VX.indexOf(v.x)+1).padStart(2,'0')+' is open!','#ff8a5a');sfx.alert();
    for(const o of guards)if(o.lvl===g.lvl){o.alert=true;if(o.st!=='chase'&&o.st!=='suspect'){o.st='investigate';o.tx=clamp(v.x+R(-160,160),o.mn-120,o.mx+120);o.bub=2}}}}}
  if(moving)g.ph+=dt*(g.st==='chase'?9:6.5);
@@ -782,7 +788,7 @@ buildWorld();newShift();scheduleBell();blockT=R(10,40);startLive();
  for(const[k,f] of Object.entries(F)){const im=new Image();im.onload=()=>{ART[k]=im;got++;done()};im.onerror=done;im.src='art/'+f+'.webp'}})();
 const fontsReady=document.fonts&&document.fonts.ready;if(fontsReady)fontsReady.then(()=>{const g=world.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,world.width,world.height);buildWorld()});
 requestAnimationFrame(frame);
-window.__vh={get P(){return P},get guards(){return guards},get vaults(){return vaults},keys,startRun,openBoard,get mode(){return mode},forceBell:()=>{nextBell=T}};
+window.__vh={get P(){return P},get guards(){return guards},get vaults(){return vaults},keys,startRun,openBoard,get mode(){return mode},forceBell:()=>{nextBell=T},get radioN(){return AU.radio.length},radio};
 }
 </script>
 </body></html>
