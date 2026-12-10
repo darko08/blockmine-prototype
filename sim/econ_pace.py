@@ -20,6 +20,8 @@ def run(L,n,wait,act,rng,P):
         t+=exposed+P['wait']
     if nb<t: return -cost
     loot=0;kg=0;xw=0;used=0
+    # P['see']: the player can read every door's counter from afar and drills the richest ones first
+    draws=sorted((rng.uniform(.8,1.25) for _ in range(5)),reverse=True) if P.get('see') else None
     for k in range(n):
         dt=400/WALK+(3.05+.45*(L-1))+3.0+4*.7
         if rng.random()<1-math.exp(-spot*3*G(L)*dt):
@@ -27,7 +29,7 @@ def run(L,n,wait,act,rng,P):
             break
         t+=dt;xw+=400;used+=1
         if nb<t: return -cost
-        loot+=P['base'][L-1]*m*rng.uniform(.8,1.25)*fill(wait+t);kg+=4*(1.4+.6*L)
+        loot+=P['base'][L-1]*m*(draws[k] if draws else rng.uniform(.8,1.25))*fill(wait+t);kg+=4*(1.4+.6*L)
     sf=1-.45*min(1,kg/30)
     up=(xw/WALK+(L-1)*(CORR/WALK+LADDER+P['wait'])+LADDER)/sf
     for f in range(L,0,-1):
