@@ -139,7 +139,7 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
   <li><b>The bell</b> is a new block. Nobody can predict it. When it rings, the doors seal 3 seconds later. Only someone already on the last ladder makes it out, and anyone still below stays below.</li>
   <li>The Clearing has 10 floors. The stairs switch ends every floor, and each gate down is locked: hold <kbd>E</kbd> to pick it. The deeper you go, the longer the way back: the bottom floors are only for a long block.</li>
   <li>Deeper floors hold more gold. After every bell the vaults drop to 40% and fill up over the next 2 minutes: the shift board and the top right show how full they are. A heavy bag slows you down, on the ladder too.</li>
-  <li>Your headlamp starts off. In the dark you see almost nothing, can't read the vault counters (with the lamp on, a counter shows its number only while you stand at that door), and drill and grab at half speed. Turn it on with <kbd>L</kbd> to see, but a guard facing you spots a lit lamp from far away, even outside his torch beam.</li>
+  <li>Your headlamp starts off. In the dark you see almost nothing, can't read the vault counters (a counter shows its number only with the lamp on, while you stand at that door; on the board before a job they show no numbers at all), and drill and grab at half speed. Turn it on with <kbd>L</kbd> to see, but a guard facing you spots a lit lamp from far away, even outside his torch beam.</li>
   <li>If a guard spots you, he gives chase. He only catches you if he reaches you. Outrun him, hide where he can't see you dive in, climb away, or drop the bag with <kbd>Q</kbd> to run faster.</li>
   <li>Each vault door takes one drill charge. Extra charges you don't use are paid back when you climb out, but lost if you're caught or sealed in. Once you're in, press <kbd>C</kbd> to shut the door behind you. It costs seconds against the bell, but a guard who walks past an open door alerts his whole floor.</li>
   <li>When two guards meet, they stop and talk for a few seconds. Listen for it: that's your chance to slip past.</li>
@@ -707,8 +707,8 @@ function drawVault(c,v){
 // green counter above a closed vault door: drawn after the darkness and the lights, on a dark plate, so the lamp can't wash it out
 function drawTicker(c,v){
  if(v.oa>.02)return;const x=v.x,y=floorY(v.lvl)-92-74-12;
- // during a run the number can be read only with the lamp on, standing at that door; from anywhere else it is a faint glow with no digits
- if(mode==='run'&&P&&!(P.lamp&&P.lvl===v.lvl&&Math.abs(P.x-v.x)<110)){const k=.22+.06*Math.sin(T*2+v.dig);c.fillStyle=v.nine?`rgba(220,70,70,${k})`:`rgba(61,220,132,${k})`;c.fillRect(x-15,y-9,30,7);c.fillStyle=v.nine?'rgba(220,70,70,.07)':'rgba(61,220,132,.07)';c.fillRect(x-23,y-14,46,17);return}
+ // a number can be read only during a run, with the lamp on, standing at that door; from anywhere else, and on the board before a run, it is a faint glow with no digits (the sealed door keeps its label outside a run)
+ if(!(mode==='run'&&P&&P.lamp&&P.lvl===v.lvl&&Math.abs(P.x-v.x)<110)&&!(v.nine&&mode!=='run')){const k=.22+.06*Math.sin(T*2+v.dig);c.fillStyle=v.nine?`rgba(220,70,70,${k})`:`rgba(61,220,132,${k})`;c.fillRect(x-15,y-9,30,7);c.fillStyle=v.nine?'rgba(220,70,70,.07)':'rgba(61,220,132,.07)';c.fillRect(x-23,y-14,46,17);return}
  const t=v.nine?'SEALED':v.broken&&!v.left?'EMPTY':(fillNow()<1?'~ ':'')+(Math.round(vv(v)/4)*v.left).toLocaleString();
  c.font='700 19px "Barlow Condensed",monospace';c.textAlign='center';const w=c.measureText(t).width+18;
  c.fillStyle='rgba(4,8,6,.88)';c.fillRect(x-w/2,y-17,w,23);c.strokeStyle=v.nine?'rgba(200,60,60,.6)':'rgba(61,220,132,.55)';c.lineWidth=1;c.strokeRect(x-w/2+.5,y-16.5,w-1,22);
