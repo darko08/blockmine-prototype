@@ -137,7 +137,7 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
  <ul>
   <li>Go down the service shaft, drill a vault, fill your bag, climb out.</li>
   <li><b>The bell</b> is a new block. Nobody can predict it. When it rings, the doors seal 3 seconds later. Only someone already on the last ladder makes it out, and anyone still below stays below.</li>
-  <li>The Clearing has 10 floors. The stairs switch ends every floor, and each gate down is locked: hold <kbd>E</kbd> to pick it. A trip to the bottom and back takes about 10 minutes, as long as an average block.</li>
+  <li>The Clearing has 10 floors. The stairs switch ends every floor, and each gate down is locked: hold <kbd>E</kbd> to pick it. The deeper you go, the longer the way back: the bottom floors are only for a long block.</li>
   <li>Deeper floors hold more gold. After every bell the vaults drop to 40% and fill up over the next 2 minutes: the shift board and the top right show how full they are. A heavy bag slows you down, on the ladder too.</li>
   <li>Your headlamp starts off. In the dark you see almost nothing, can't read the vault counters, and drill and grab at half speed. Turn it on with <kbd>L</kbd> to see, but a guard facing you spots a lit lamp from far away, even outside his torch beam.</li>
   <li>If a guard spots you, he gives chase. He only catches you if he reaches you. Outrun him, hide where he can't see you dive in, climb away, or drop the bag with <kbd>Q</kbd> to run faster.</li>
@@ -182,7 +182,7 @@ const GROUND=SURF-14;
 const segX=k=>k%2===0?104:WW-104, segTop=k=>k===0?GROUND:floorY(k-1), doorX=i=>segX(i)+(i%2===0?72:-72);
 const fillNow=()=>Math.min(1,.4+blockT/200), vv=v=>Math.round(v.base*fillNow());
 const topY=i=>SURF+i*LH, ceilY=i=>topY(i)+34, floorY=i=>topY(i)+LH-40;
-const VX=[520,1060,1600,2140,2680], AX=[300,790,1330,1870,2410,2900];
+const VX=[520,1060,1600,2140,2680], AX=[300,655,790,1195,1330,1735,1870,2275,2410,2800,2900];
 const BASE=[265,295,345,390,445,525,625,725,875,1130], DRILLT=BASE.map((_,i)=>+(3.05+.45*i).toFixed(2));
 const ACTS=[{n:'QUIET NIGHT',m:.82,g:0,f:[62,78]},{n:'BUSY AFTERNOON',m:.95,g:1,f:[80,93]},{n:'SETTLEMENT RUSH',m:1,g:2,f:[93,99]}];
 const FLAVOR={out:['Nobody up top heard a thing.','The drawer under the tea towels is full again.','Tomorrow you will tell yourself it was the last time.','You counted it twice on the ladder. Old habit.'],
@@ -350,7 +350,7 @@ function newShift(){
  shift={act:a,fill:Math.round(R(a.f[0],a.f[1]))};
  vaults=[];for(let i=0;i<LV;i++)VX.forEach((x,k)=>{const nine=(i===LV-1&&k===2);vaults.push({lvl:i,x,nine,base:BASE[i]*a.m*(.8+RS()*.45),left:4,drill:0,charged:false,open:false,oa:0,dig:(Math.random()*1e6|0)})});
  if(!Array.isArray(save.lootL))save.lootL=[];let lt=save.lootL.find(l=>l.h===hash);if(!lt){lt={h:hash,m:{}};save.lootL.unshift(lt);save.lootL=save.lootL.slice(0,4)}save.looted=lt;vaults.forEach((v,j)=>{const l=save.looted.m[j];if(l!==undefined){v.left=l;v.broken=true;v.charged=true;v.drill=1}});
- guards=[];const per=Array.from({length:LV},(_,i)=>{const g=1+Math.floor((i+1)/3);return a.g===0?Math.max(1,g-1):a.g===1?g:g+1});
+ guards=[];const per=Array.from({length:LV},(_,i)=>{const g=1+Math.floor((i+1)/4);return a.g===0?Math.max(1,g-1):a.g===1?g:g+1});
  for(let i=0;i<LV;i++){const n=per[i];for(let k=0;k<n;k++){const span=(WW-600)/n;const mn=300+k*span-(k?40:0),mx=300+(k+1)*span+(k<n-1?40:0);const jit=RS()*120-60;guards.push({lvl:i,x:mn+RS()*(mx-mn),dir:RS()<.5?1:-1,mn:Math.max(280,mn+jit),mx:Math.min(WW-280,mx+jit),sp:48+RS()*12,st:'patrol',tm:0,sus:0,ang:.1,seed:R(0,9),ph:0,tx:0,alerted:false,bub:0})}}
  lamps=[];for(let i=0;i<LV;i++)for(let x=300;x<WW-250;x+=R(330,430)){const dead=Math.random()<.4;lamps.push({lvl:i,x,fl:!dead&&Math.random()<.25,on:dead?0:1,dead,warm:i/(LV-1)})}
  gates=Array.from({length:LV},(_,k)=>({open:k===0,p:0}));
@@ -528,7 +528,7 @@ function updPlayer(dt){
   if(U&&!A&&Math.abs(P.x-upX)<90){if(doorClose>.75){say('The fire door is shut',.4)}else{P.st='climb';P.seg=P.lvl;P.x=upX;P.crouch=false;return}}
   if(D&&!A&&dnX!==null&&Math.abs(P.x-dnX)<90){if(!gt.open)say(`Gate to level ${P.lvl+2} is locked · hold E to pick it`,.3);else{P.st='climb';P.seg=P.lvl+1;P.x=dnX;P.y=floorY(P.lvl);P.crouch=false;return}}
   if(U&&Math.abs(P.x-upX)>=90&&!inAlcove(P.x))say(`The way up is at the ${upX<WW/2?'left':'right'} end of this floor`,.4);
-  if(dnX!==null&&Math.abs(P.x-dnX)<90&&!gt.open){if(A){act=true;gt.p+=dt/(P.lamp?7:12);P.prog=[gt.p,'LOCK'];say(`Picking the lock… ${Math.round(gt.p*100)}%${P.lamp?'':' · slow in the dark'}`,.2);P.pickT=T;if(!AU.pick&&AU.smp.pick)AU.pick=loopS('pick',.55);P.pickK-=dt;if(P.pickK<=0){P.pickK=1;noise(P.lvl,P.x,200);tone('square',R(1800,2400),1500,.05,.03)}if(gt.p>=1){gt.open=true;P.done=[T,'GATE OPEN ✓'];sfx.grind(.8);float(dnX,floorY(P.lvl)-120,'gate open','#e3a845')}}else if(!D)say(`Gate down to level ${P.lvl+2} · hold E to pick the lock · ${Math.round(gt.p*100)}%`,.2)}
+  if(dnX!==null&&Math.abs(P.x-dnX)<90&&!gt.open){if(A){act=true;gt.p+=dt/(P.lamp?2:3);P.prog=[gt.p,'LOCK'];say(`Picking the lock… ${Math.round(gt.p*100)}%${P.lamp?'':' · slow in the dark'}`,.2);P.pickT=T;if(!AU.pick&&AU.smp.pick)AU.pick=loopS('pick',.55);P.pickK-=dt;if(P.pickK<=0){P.pickK=1;noise(P.lvl,P.x,200);tone('square',R(1800,2400),1500,.05,.03)}if(gt.p>=1){gt.open=true;P.done=[T,'GATE OPEN ✓'];sfx.grind(.8);float(dnX,floorY(P.lvl)-120,'gate open','#e3a845')}}else if(!D)say(`Gate down to level ${P.lvl+2} · hold E to pick the lock · ${Math.round(gt.p*100)}%`,.2)}
   if(D&&inAlcove(P.x)&&!L&&!Rt){if(!P.crouch){const a=AX.find(a=>Math.abs(a-P.x)<30);P.hideFrom=P.x;P.x=a}if(!P.crouch)float(P.x,f-80,P.lamp?'lamp on · not hidden':'hidden','#8ea6c0');P.crouch=true}
   if(P.crouch&&inAlcove(P.x)&&P.lamp)say('Your lamp is on · L to turn it off and hide',.2);
   let mv=(Rt?1:0)-(L?1:0);
