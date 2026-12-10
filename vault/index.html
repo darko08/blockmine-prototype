@@ -703,10 +703,14 @@ function drawVault(c,v){
  if(v.nine){c.strokeStyle='rgba(220,220,210,.35)';c.lineWidth=1.2;for(let k=0;k<8;k++){const sx=x-22+k*5+(k>3?8:0);c.beginPath();c.moveTo(sx,cy-20);c.lineTo(sx+2,cy+26+k%2*6);c.stroke()}}
  if(v.broken){c.fillStyle='rgba(10,8,6,.85)';c.beginPath();c.arc(x,cy,13,0,Math.PI*2);c.fill();c.strokeStyle='rgba(255,140,40,.35)';c.lineWidth=2;c.beginPath();c.arc(x,cy,16,0,Math.PI*2);c.stroke()}
  if(v.charged&&!v.broken){c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=7;c.beginPath();c.arc(x,cy,38,0,Math.PI*2);c.stroke();c.strokeStyle='#f0a22a';c.lineWidth=6;c.beginPath();c.arc(x,cy,38,-Math.PI/2,-Math.PI/2+v.drill*Math.PI*2);c.stroke()}
- // green ticker
- if(mode==='run'&&P&&!(P.lamp&&P.lvl===v.lvl&&Math.abs(P.x-v.x)<340))return;
- c.font='600 12px "Barlow Condensed",monospace';c.fillStyle=v.nine?'#a33':'#3ddc84';c.textAlign='center';
- c.fillText(v.nine?'SEALED':v.broken&&!v.left?'EMPTY':(fillNow()<1?'~ ':'')+(Math.round(vv(v)/4)*v.left).toLocaleString(),x,cy-r-10);c.textAlign='left';
+}
+// green counter above a closed vault door: drawn after the darkness and the lights, on a dark plate, so the lamp can't wash it out
+function drawTicker(c,v){
+ if(v.oa>.02)return;if(mode==='run'&&P&&!(P.lamp&&P.lvl===v.lvl&&Math.abs(P.x-v.x)<340))return;
+ const x=v.x,y=floorY(v.lvl)-92-74-12,t=v.nine?'SEALED':v.broken&&!v.left?'EMPTY':(fillNow()<1?'~ ':'')+(Math.round(vv(v)/4)*v.left).toLocaleString();
+ c.font='700 19px "Barlow Condensed",monospace';c.textAlign='center';const w=c.measureText(t).width+18;
+ c.fillStyle='rgba(4,8,6,.88)';c.fillRect(x-w/2,y-17,w,23);c.strokeStyle=v.nine?'rgba(200,60,60,.6)':'rgba(61,220,132,.55)';c.lineWidth=1;c.strokeRect(x-w/2+.5,y-16.5,w-1,22);
+ c.fillStyle=v.nine?'#ff6a6a':'#5cf29a';c.fillText(t,x,y);c.textAlign='left';
 }
 function drawFireDoors(c){
  for(let i=0;i<LV;i++){const cc=ceilY(i),f=floorY(i),dx=doorX(i);const h=(f-cc)*doorClose;if(h<=0)continue;
@@ -765,6 +769,7 @@ function draw(){
  for(const sp of sparks){c.fillStyle=`rgba(255,${150+Math.random()*90|0},60,${Math.min(1,sp.l*2)})`;c.fillRect(sp.x,sp.y,2.4,2.4);glow(sp.x,sp.y,10,'rgba(255,140,40,.25)')}
  if(sealing>0){const b=.5+.5*Math.sin(T*9);for(let i=0;i<LV;i++)for(let x=300;x<WW-200;x+=520){glow(x,ceilY(i)+40,220,`rgba(255,140,20,${.22*b})`);c.fillStyle=`rgba(255,170,40,${.6+.4*b})`;c.fillRect(x-5,ceilY(i)+30,10,8)}}
  c.globalCompositeOperation='source-over';
+ for(const v of vaults)if(vis(v.x,floorY(v.lvl)-90,120))drawTicker(c,v);
  // floating texts
  c.font='600 18px "Barlow Condensed",sans-serif';c.textAlign='center';for(const t of texts){c.globalAlpha=Math.min(1,t.l);c.fillStyle='#000';c.fillText(t.t,t.x+1,t.y+1);c.fillStyle=t.c;c.fillText(t.t,t.x,t.y)}c.globalAlpha=1;c.textAlign='left';
  // vignette + grain
