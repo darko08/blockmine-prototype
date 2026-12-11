@@ -141,6 +141,7 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
   <li>Go down the service shaft, drill a vault, fill your bag, climb out.</li>
   <li><b>The bell</b> is a new block. Nobody can predict it. When it rings, the doors seal 3 seconds later. Only someone already on the last ladder makes it out, and anyone still below stays below.</li>
   <li>The Clearing has 10 floors. The stairs switch ends every floor, and each gate down is locked: hold <kbd>E</kbd> to pick it. The deeper you go, the longer the way back: the bottom floors are only for a long block.</li>
+  <li>The bottom floor has one way out the others don't: a freight hoist at the far end from the stairs. Hold <kbd>E</kbd> to start it and it rides straight to the street in 50 seconds. It stops at no other floor, and if the bell rings while you are in it, it stops for good.</li>
   <li>Deeper floors hold more gold. After every bell the vaults drop to 40% and fill up over the next 2 minutes: the shift board and the top right show how full they are. A heavy bag slows you down, on the ladder too.</li>
   <li>Your headlamp starts off. In the dark you see almost nothing, can't read the vault counters (a counter shows its number only with the lamp on, while you stand at that door; on the board before a job they show no numbers at all), and drill and grab at half speed. Turn it on with <kbd>L</kbd> to see, but a guard facing you spots a lit lamp from far away, even outside his torch beam.</li>
   <li>If a guard spots you, he gives chase. He only catches you if he reaches you. Outrun him, hide where he can't see you dive in, climb away, or drop the bag with <kbd>Q</kbd> to run faster.</li>
@@ -188,7 +189,8 @@ const segX=k=>k%2===0?104:WW-104, segTop=k=>k===0?GROUND:floorY(k-1), doorX=i=>s
 const fillNow=()=>Math.min(1,.4+blockT/200), vv=v=>Math.round(v.base*fillNow());
 const topY=i=>SURF+i*LH, ceilY=i=>topY(i)+34, floorY=i=>topY(i)+LH-40;
 const VX=[520,1060,1600,2140,2680], AX=[300,655,790,1195,1330,1735,1870,2275,2410,2800,2900];
-const BASE=[265,295,345,390,445,525,625,725,875,1130], DRILLT=BASE.map((_,i)=>+(3.05+.45*i).toFixed(2));
+// floor 10 was 1130 until the freight hoist (Dec 11): with a ride out, 960 keeps a fast player under 100 (sim/lift10.py)
+const BASE=[265,295,345,390,445,525,625,725,875,960], DRILLT=BASE.map((_,i)=>+(3.05+.45*i).toFixed(2));
 const ACTS=[{n:'QUIET NIGHT',m:.82,g:0,f:[62,78]},{n:'BUSY AFTERNOON',m:.95,g:1,f:[80,93]},{n:'SETTLEMENT RUSH',m:1,g:2,f:[93,99]}];
 const FLAVOR={out:['Nobody up top heard a thing.','The drawer under the tea towels is full again.','Tomorrow you will tell yourself it was the last time.','You counted it twice on the ladder. Old habit.'],
  caught:['A torch found your face. The bag stays down there.','Some of the guards were clerks once. Not this one.'],
@@ -197,6 +199,7 @@ const FLAVOR={out:['Nobody up top heard a thing.','The drawer under the tea towe
  void:['The hatch shut before your boot found the first rung. Wait for the next block.']};
 const R=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const expRand=m=>-Math.log(1-Math.random())*m;
+const LIFTX=28, RIDE=50, HOIST=4;   // freight hoist: bottom floor only, far end from the stairs; seconds to the street, seconds to start it
 const GEND=176;   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -302,6 +305,13 @@ function buildWorld(){
  for(let k=0;k<LV;k++){const x=segX(k),t0=segTop(k)-6,b0=floorY(k);g.fillStyle='#3b3328';g.fillRect(x-20,t0,4,b0-t0);g.fillRect(x+16,t0,4,b0-t0);
   for(let y=t0+10;y<b0;y+=20){g.fillStyle='#4a4033';g.fillRect(x-18,y,36,3);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-18,y+3,36,1)}}
  g.fillStyle='#1c2128';g.fillRect(SHAFT-30,GROUND-4,60,6);
+ // freight hoist: its own shaft left of the stair well, from the bottom floor straight to the street; it stops nowhere in between
+ {const x0=4,w=48,y0=GROUND-70,y1=floorY(LV-1)+16,f=floorY(LV-1);let hg=g.createLinearGradient(x0,0,x0+w,0);hg.addColorStop(0,'#040506');hg.addColorStop(.5,'#0c0f13');hg.addColorStop(1,'#040506');g.fillStyle=hg;g.fillRect(x0,y0,w,y1-y0);
+  g.fillStyle='#2a2f36';g.fillRect(x0,y0,3,y1-y0);g.fillRect(x0+w-3,y0,3,y1-y0);
+  g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1;for(let y=y0+20;y<y1-40;y+=54){g.beginPath();g.moveTo(x0+3,y);g.lineTo(x0+w-3,y+30);g.stroke()}
+  g.fillStyle='#232931';g.fillRect(x0-2,y0-8,w+4,10);g.fillStyle='#3b3328';g.fillRect(x0+w/2-9,y0-20,18,14);
+  g.fillStyle='#07090b';g.fillRect(x0+w,f-104,100,104);for(let y=f-104;y<f-84;y+=8){g.fillStyle=(y/8|0)%2?'#a37a1c':'#141414';g.fillRect(x0+w,y,6,8)}
+  g.font='700 13px "Barlow Condensed",sans-serif';g.fillStyle='#c9952a';g.fillText('FREIGHT HOIST',62,f-132);g.fillStyle='#7d6a3a';g.fillText('▲ STREET',62,f-116)}
  // bottom rock
  g.fillStyle='#050607';g.fillRect(0,floorY(LV-1)+16,WW,WH);g.fillStyle=pat;g.fillRect(0,floorY(LV-1)+16,WW,WH);
 }
@@ -560,6 +570,9 @@ function canSee(g){
 function updPlayer(dt){
  const L=keys.left,Rt=keys.right,U=keys.up,D=keys.down,A=keys.act,S=keys.sneak;
  const k=sf();let act=false;P.drilling=null;P.prog=null;
+ if(P.st==='lift'){const v=(floorY(LV-1)-GROUND)/RIDE,ny=P.y-v*dt;if(Math.floor(ny/90)!==Math.floor(P.y/90))sfx.rung();P.y=ny;P.x=LIFTX;P.lvl=-1;
+  say(`Freight hoist · ${Math.max(0,Math.ceil((P.y-GROUND)/v))} s to the street`,.2);
+  if(P.y<=GROUND+1){P.y=GROUND;P.st='out';endRun('out')}return}
  if(P.st==='climb'){
   const sg=P.seg,top=segTop(sg),bot=floorY(sg);P.x=segX(sg);
   const vy=(D?1:0)-(U?1:0);
@@ -606,7 +619,13 @@ function updPlayer(dt){
    }else{P.grab=0;say(`Empty · ${TOUCH?'hold CLOSE':'press C'} to shut the door so guards don’t notice`,.2)}
   }
   if(!P.drilling)sfx.drillOff();
-  if(A&&!v&&!(dnX!==null&&Math.abs(P.x-dnX)<90))say('Nothing to drill here',.2);
+  if(A&&!v&&!(dnX!==null&&Math.abs(P.x-dnX)<90)&&!(P.lvl===LV-1&&P.x<CORR0+56))say('Nothing to drill here',.2);
+  // the freight hoist, at the far end of the bottom floor
+  if(P.lvl===LV-1&&P.x<CORR0+56&&!v){
+   if(sealing>0)say('The hoist is dead: the bell has rung',.2);
+   else if(A&&!mv){act=true;P.hoistP=(P.hoistP||0)+dt/HOIST;P.prog=[P.hoistP,'HOIST'];say('Starting the hoist…',.2);
+    if(P.hoistP>=1){P.st='lift';P.x=LIFTX;P.y=f;P.crouch=false;P.lvl=-1;sfx.grind(2);float(LIFTX+70,f-130,'hoist running','#e3a845');return}}
+   else if(!mv){P.hoistP=0;say(`Freight hoist to the street · hold E to start it · ${RIDE} s ride · the bell stops it`,.2)}}
   if(mv){keys.close=false;P.auto=null}
   if(mv&&!act){
    P.crouch=false;P.face=mv;const sp=(S?70:165)*k;let nx=P.x+mv*sp*dt;
@@ -790,7 +809,10 @@ function draw(){
  c.strokeStyle='rgba(160,190,220,.5)';c.lineWidth=1.2;for(const d of drips){if(!d.s){c.beginPath();c.moveTo(d.x,d.y-6);c.lineTo(d.x,d.y);c.stroke()}else{c.beginPath();c.ellipse(d.x,d.f+2,(0.4-d.s)*40,(0.4-d.s)*4,0,0,Math.PI*2);c.stroke()}}
  c.fillStyle='rgba(230,225,210,.32)';for(const m of motes){const mx=m.x+Math.sin(T*.3+m.p)*20,my=m.y+Math.sin(T*.2+m.p*2)*14;if(vis(mx,my,4))c.fillRect(mx,my,1.3,1.3)}
  for(const g of guards)if(vis(g.x,floorY(g.lvl),120))drawGuard(c,g);
- if(mode==='run'&&P){drawRunner(c,P.x,P.y,P);
+  const hcy=(mode==='run'&&P&&P.st==='lift')?P.y:floorY(LV-1),hsee=vis(LIFTX,hcy,400);
+  if(hsee){c.strokeStyle='#474e57';c.lineWidth=2;c.beginPath();c.moveTo(LIFTX,GROUND-62);c.lineTo(LIFTX,hcy-94);c.stroke();c.fillStyle='#12161a';c.fillRect(LIFTX-22,hcy-94,44,94);c.fillStyle='#2f363e';c.fillRect(LIFTX-24,hcy-4,48,5);c.fillRect(LIFTX-24,hcy-97,48,5)}
+  if(mode==='run'&&P){drawRunner(c,P.x,P.y,P);
+   if(hsee){c.strokeStyle='rgba(120,130,142,.85)';c.lineWidth=1.5;for(const bx of [-21,-11,0,11,21]){c.beginPath();c.moveTo(LIFTX+bx,hcy-94);c.lineTo(LIFTX+bx,hcy-2);c.stroke()}}
   const hy=P.y-(P.crouch?70:104);
   if(P.prog){const [pv,lb]=P.prog;c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();c.arc(P.x,hy,13,0,Math.PI*2);c.stroke();c.strokeStyle='#f0a22a';c.beginPath();c.arc(P.x,hy,13,-Math.PI/2,-Math.PI/2+clamp(pv,0,1)*Math.PI*2);c.stroke();
    c.font='700 12px "Barlow Condensed",sans-serif';c.textAlign='center';c.fillStyle='#f6d9a0';c.fillText(lb,P.x,hy-20);c.textAlign='left'}
@@ -805,6 +827,7 @@ function draw(){
  for(const l of lamps){if(l.dead)continue;hole(l.x,ceilY(l.lvl)+125,mode==='run'?200:245,(mode==='run'?.42:.74)*l.on);hole(l.x,ceilY(l.lvl)+30,70,.85*l.on)}
  for(let i=0;i<LV;i++)hole(doorX(i),ceilY(i)+30,90,.5);
  for(let k=0;k<LV;k++)hole(segX(k),floorY(k)-60,80,.35);
+ hole(80,floorY(LV-1)-70,130,.5);   // a work light at the hoist, so it can be found
  for(const v of vaults){if(v.oa>.02)hole(v.x,floorY(v.lvl)-90,210,.85*v.oa);if(v.nine)hole(v.x,floorY(v.lvl)-180,40,.4)}
  for(const g of guards){const [ox,oy]=torch(g);cone(ox,oy,g.ang,360,.3,.92,g.dir);hole(g.x,floorY(g.lvl)-40,46,.35)}
  if(mode==='run'&&P){const hy=P.y-(P.st==='climb'?74:P.crouch?40:P.drilling?52:78);if(P.lamp){cone(P.x+(ART.run?11:8)*P.face,hy+(rigOk('run')&&P.st==='walk'&&!P.crouch?-4:0),.12,340,.36,.95,P.face);hole(P.x,P.y-40,150,.8)}else hole(P.x,P.y-40,58,.5)}
@@ -839,7 +862,7 @@ function hud(dt){
  if(mode==='board'){$('bBlk').textContent=fmt(blockT);const fp=Math.round(fillNow()*100);$('bNow').textContent=fp>=100?'FULL':fp+'% · full in '+fmt((1-fillNow())*200);}
  if(mode!=='run')return;
  $('bag').textContent=P.val.toLocaleString();$('kg').textContent=`${P.kg.toFixed(1)} / ${CAP} kg`;
- $('lvl').textContent=P.lvl<0?(P.seg===0?'SHAFT · STREET ABOVE':`STAIRS · LEVEL ${P.seg} – ${P.seg+1}`):`LEVEL ${P.lvl+1} OF ${LV}`;
+ $('lvl').textContent=P.st==='lift'?'FREIGHT HOIST · GOING UP':P.lvl<0?(P.seg===0?'SHAFT · STREET ABOVE':`STAIRS · LEVEL ${P.seg} – ${P.seg+1}`):`LEVEL ${P.lvl+1} OF ${LV}`;
  $('blk').textContent=fmt(blockT);$('vfill').textContent=fillNow()>=1?'full':Math.round(fillNow()*100)+'%';
  $('kit').innerHTML=`Drill charges <b>${charges}</b>${keys.sneak?' · <b>SNEAKING</b>':''}`;const nv=vaults.find(v=>v.lvl===P.lvl&&P.st!=='climb'&&Math.abs(v.x-P.x)<58&&v.broken&&v.open&&v.oa>.9);$('doorBtn').hidden=!nv;if(!nv)keys.close=false;const lb=$('lampBtn');lb.textContent=`HEADLAMP ${P.lamp?'ON':'OFF'} · L`;lb.classList.toggle('on',P.lamp);
  promptT-=dt;const pr=$('prompt');if(promptT>0&&promptTxt){pr.textContent=promptTxt;pr.classList.add('on')}else pr.classList.remove('on');
