@@ -369,7 +369,10 @@ async function startLive(){live.status='connecting';try{const r=await fetch('htt
 function lostLive(){if(live.ws){live.ws.onclose=live.ws.onerror=live.ws.onmessage=null;try{live.ws.close()}catch(e){}live.ws=null}const was=live.status;if(was==='live')live.lostAt=Date.now();live.status=live.height===null?'none':'lost';if(was!=='none'||live.height!==null){setTimeout(startLive,live.retry);live.retry=Math.min(120000,live.retry*2)}
  // only start a simulated bell if none is waiting: rescheduling on every failed retry pushed the bell back for ever
  if(nextBell<=T)scheduleBell();if(mode==='board')renderBoard()}
-setInterval(()=>{if(live.status!=='live'||Date.now()-live.last<=60000)return;live.last=Date.now();
+setInterval(()=>{if(live.status!=='live')return;
+ // the socket says nothing between blocks and idle sockets get closed on the way, so say something every 30 s
+ if(live.ws&&live.ws.readyState===1&&Date.now()-(live.pingAt||0)>30000){live.pingAt=Date.now();try{live.ws.send(JSON.stringify({action:'ping'}))}catch(e){}}
+ if(Date.now()-live.last<=90000)return;live.last=Date.now();
  fetch('https://mempool.space/api/blocks',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{l.sort((a,b)=>b.height-a.height);liveBlock(l[0],false)}).catch(()=>{if(live.status==='live')lostLive()})},5000);
 function bellMean(){return save.mode==='B'?600:150}
 function scheduleBell(){nextBell=T+Math.max(12,expRand(bellMean()))}
