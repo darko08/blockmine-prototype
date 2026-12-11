@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Vault Hours</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%230b0e12%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27none%27 stroke=%27%23e3a845%27 stroke-width=%273%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27%23e3a845%27/%3E%3C/svg%3E">
 <meta property="og:title" content="Vault Hours">
 <meta property="og:description" content="A stealth heist under the city. Crack vaults, fill your bag and get out before the next Bitcoin block rings the bell.">
 <meta property="og:image" content="https://darko08.github.io/blockmine-prototype/vault/art/title.webp">
@@ -50,6 +51,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 body.helpOn #mute{display:none}
 @media(min-width:701px){body.boardOn #mute{right:404px}}
 @media(max-width:700px){body.boardOn #mute{display:none}}
+body.touch.boardOn #mute{top:auto;bottom:10px;right:auto;left:10px}
 #mute.off{color:#ff8a7a;border-color:rgba(255,138,122,.5)}
 @media(max-width:600px){#hud .tl{font-size:18px;top:10px;left:12px}#hud .tl small{display:none}#hud .tc{top:42px;font-size:16px}#hud .tc::before,#hud .tc::after{width:20px}#hud .tr{font-size:17px;top:10px;right:12px}#pulse{display:none}#kit{bottom:auto;top:70px;left:12px;font-size:15px}#mute{top:64px;bottom:auto;right:10px}#seal{top:96px}}
 </style>
@@ -100,14 +102,15 @@ body.helpOn #mute{display:none}
 #ledger{margin:12px 0 0;padding:0;list-style:none;font-size:17px;color:#aeb6bf}
 #ledger li{display:flex;justify-content:space-between;padding:3px 0}#ledger .neg{color:var(--red)}#ledger .pos{color:#9fd08a}
 .panel .btn.go{width:100%;margin-top:18px;font-size:24px}
+.gobar{position:sticky;bottom:0;z-index:2;margin:0 -24px;padding:0 24px 14px;background:linear-gradient(180deg,rgba(14,17,22,0),var(--panel) 30%)}.gobar .btn.go{margin-top:14px}
 @media(max-width:700px){#board{align-items:flex-end}.panel{height:auto;max-height:62%;border-left:0;border-top:1px solid var(--line);width:100%}}
 </style>
 <section id="board" class="screen" hidden>
  <div class="panel">
   <h2>SHIFT BOARD</h2>
-  <div class="row" style="display:block">Canton activity <small style="color:var(--dim)">(simulated)</small><span class="big" id="bAct">BUSY AFTERNOON</span></div>
+  <div class="row" style="display:block">Canton activity <small style="color:var(--dim)">(simulated)</small><span class="big" id="bAct">BUSY AFTERNOON</span><small style="display:block;color:var(--dim);font-size:15px">How busy the network is this block. Busier means fuller vaults and more guards.</small></div>
     <div class="row">Guards on duty <b id="bGuards">8</b></div>
-  <div class="row">Guard routes from block <b id="bHash" style="font-size:18px">…</b></div>
+  <div class="row">Guard routes set by block <b id="bHash" style="font-size:18px">…</b></div>
   <div class="row">Block open <b id="bBlk">0:00</b></div>
   <div class="row" style="display:block;font-size:15px;color:var(--dim)" id="bFeed">Connecting to the Bitcoin network…</div>
   <div class="row" style="display:block">Vaults right now <b id="bNow" style="float:right">40%</b><small style="display:block;color:var(--dim);font-size:15px">They start at 40% after every bell and are full 2 minutes later. Go down early and you find them half empty.</small></div>
@@ -115,9 +118,9 @@ body.helpOn #mute{display:none}
   <div class="row">Drill charges <div class="step"><button id="cMinus" aria-label="Fewer charges">−</button><b id="cN">1</b><button id="cPlus" aria-label="More charges">+</button></div></div>
   <div class="row">Run cost <b class="gold" id="bCost">300</b></div>
   <div class="row">Your points <b id="bPts">2000</b></div>
-  <button class="btn go" id="bGo">GO DOWN</button>
+  <div class="gobar"><button class="btn go" id="bGo">GO DOWN</button></div>
   <ul id="ledger"></ul>
-  <div class="note" id="bNote">The bell is a real Bitcoin block: about 10 minutes on average, and nobody can predict it. Fast practice averages 2½ minutes, for learning the controls. Each extra charge costs 250 and comes back if you don’t use it.</div>
+  <div class="note" id="bNote">The bell is a real Bitcoin block: about 10 minutes on average, and nobody can predict it. Fast practice averages 2½ minutes, for learning the controls. Each extra charge costs 250 and comes back if you don’t use it. <button id="bHelp" style="background:none;border:0;padding:0;color:#e3a845;font:inherit;text-decoration:underline;cursor:pointer">How it works</button></div>
  </div>
 </section>
 
@@ -141,11 +144,13 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
   <li>Deeper floors hold more gold. After every bell the vaults drop to 40% and fill up over the next 2 minutes: the shift board and the top right show how full they are. A heavy bag slows you down, on the ladder too.</li>
   <li>Your headlamp starts off. In the dark you see almost nothing, can't read the vault counters (a counter shows its number only with the lamp on, while you stand at that door; on the board before a job they show no numbers at all), and drill and grab at half speed. Turn it on with <kbd>L</kbd> to see, but a guard facing you spots a lit lamp from far away, even outside his torch beam.</li>
   <li>If a guard spots you, he gives chase. He only catches you if he reaches you. Outrun him, hide where he can't see you dive in, climb away, or drop the bag with <kbd>Q</kbd> to run faster.</li>
-  <li>Each vault door takes one drill charge. Extra charges you don't use are paid back when you climb out, but lost if you're caught or sealed in. Once you're in, press <kbd>C</kbd> to shut the door behind you. It costs seconds against the bell, but a guard who walks past an open door alerts his whole floor.</li>
-  <li>When two guards meet, they stop and talk for a few seconds. Listen for it: that's your chance to slip past.</li>
-  <li>Guard routes change every shift, built from the block, so nobody can learn them.</li>
+  <li>Each vault door takes one drill charge. Extra charges you don't use are paid back when you climb out, but lost if you're caught or sealed in. Once a vault is open, press <kbd>C</kbd> at its door to shut it again. It costs seconds against the bell, but a guard who walks past an open door alerts his whole floor.</li>
+  <li>When two guards meet, they stop and talk for a few seconds. Listen for it: with your lamp off, sneaking, you can slip right past them. Walk, drill or show a light and they notice.</li>
+  <li>Guard routes change with every block, built from the block itself, so nobody can learn them.</li>
   <li>Hide in dark alcoves with <kbd>S</kbd>. Sneaking with <kbd>Shift</kbd> is silent. Walking makes noise; drilling is loud.</li>
   <li><kbd>A</kbd> <kbd>D</kbd> move · <kbd>W</kbd> <kbd>S</kbd> ladder · hold <kbd>E</kbd> to drill and grab · <kbd>M</kbd> sound</li>
+  <li>On a phone: the arrow pad moves and climbs (▼ also hides in an alcove), hold USE to pick, drill and grab, and LAMP, SNEAK, DROP and CLOSE do what they say.</li>
+  <li>There is no pause: the bell is a real block and it does not wait. If you close the page during a run, the run cost is lost.</li>
  </ul>
  <div class="note" style="margin-bottom:16px">With Live Bitcoin on, the bell rings on each new real Bitcoin block, which nobody, including us, can predict or control.</div>
  <button class="btn go" id="hBack">GOT IT</button>
@@ -188,18 +193,31 @@ const ACTS=[{n:'QUIET NIGHT',m:.82,g:0,f:[62,78]},{n:'BUSY AFTERNOON',m:.95,g:1,
 const FLAVOR={out:['Nobody up top heard a thing.','The drawer under the tea towels is full again.','Tomorrow you will tell yourself it was the last time.','You counted it twice on the ladder. Old habit.'],
  caught:['A torch found your face. The bag stays down there.','Some of the guards were clerks once. Not this one.'],
  sealed:['A new block, the bell rang, and you were still below when the doors met their frames.','The bell rang. You were still below. The Clearing keeps something of everyone; tonight it kept you.'],
- empty:['You came up with nothing. The hum follows you home anyway.']};
+ empty:['You came up with nothing. The hum follows you home anyway.'],
+ void:['The hatch shut before your boot found the first rung. Wait for the next block.']};
 const R=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const expRand=m=>-Math.log(1-Math.random())*m;
+const GEND=176;   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const mix=(c1,c2,t)=>{const a=parseInt(c1.slice(1),16),b=parseInt(c2.slice(1),16);const r=Math.round(lerp(a>>16,b>>16,t)),g=Math.round(lerp(a>>8&255,b>>8&255,t)),bl=Math.round(lerp(a&255,b&255,t));return `rgb(${r},${g},${bl})`};
 
 // ---------- save ----------
 let save={pts:2000,ledger:[],mode:'B',runs:0,v2:true};
-try{const s=JSON.parse(localStorage.getItem('vaulthours.v1')||'null');if(s&&typeof s.pts==='number')save=Object.assign(save,s)}catch(e){}
-if(!save.v2){save.v2=true;save.mode='B';save.pts=Math.max(save.pts,2000);save.ledger=[]}
-const persist=()=>{try{localStorage.setItem('vaulthours.v1',JSON.stringify(save))}catch(e){}};
+// a save that was edited by hand or written by an older build must never stop the page
+function cleanSave(s){
+ if(!s||typeof s!=='object'||typeof s.pts!=='number'||!isFinite(s.pts))return null;
+ const o={pts:Math.max(0,Math.round(s.pts)),mode:s.mode==='P'?'P':'B',runs:Number.isFinite(s.runs)?Math.max(0,s.runs|0):0,v2:true,seed:typeof s.seed==='string'&&/^[0-9a-f]{16,}$/.test(s.seed)?s.seed:null};
+ o.ledger=(Array.isArray(s.ledger)?s.ledger:[]).filter(l=>l&&typeof l==='object'&&Number.isFinite(l.n)&&Number.isFinite(l.d)).slice(0,6).map(l=>({d:l.d|0,n:Math.round(l.n),k:String(l.k||'')}));
+ o.lootL=(Array.isArray(s.lootL)?s.lootL:[]).filter(l=>l&&typeof l==='object'&&typeof l.h==='string'&&l.m&&typeof l.m==='object').slice(0,4).map(l=>{const m={};for(const k in l.m){const n=l.m[k];if(/^\d+$/.test(k)&&Number.isFinite(n))m[k]=clamp(n|0,0,4)}return{h:l.h,m}});
+ if(s.pending&&Number.isFinite(s.pending.c))o.pending={c:Math.round(s.pending.c),d:Number.isFinite(s.pending.d)?s.pending.d|0:1};
+ if(!s.v2){o.mode='B';o.pts=Math.max(o.pts,2000);o.ledger=[]}
+ return o}
+function readSave(){try{return cleanSave(JSON.parse(localStorage.getItem('vaulthours.v1')||'null'))}catch(e){return null}}
+{const s=readSave();if(s)save=s}
+const persist=()=>{try{const o=Object.assign({},save);delete o.looted;localStorage.setItem('vaulthours.v1',JSON.stringify(o))}catch(e){}};
+// a run that was left by closing or reloading the page: the cost is gone, so say so in the ledger
+if(save.pending){save.ledger.unshift({d:Math.max(1,save.pending.d),n:-save.pending.c,k:'left'});save.ledger=save.ledger.slice(0,6);delete save.pending;persist()}
 
 // ---------- canvas ----------
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -327,16 +345,21 @@ let P=null,charges=1,buy=1,runCost=300,cam={x:WW/2,y:SURF+300,z:1},hintStage=0;
 const keys={};const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;if(TOUCH)document.body.classList.add('touch');
 function ringBell(){if(sealing>0)return;blockT=0;if(!useLive()){live.seed=null;save.seed=null}
   if(mode==='run'){sealing=3;sfx.horn(1);sfx.grind(8);shake=10;float(P.x,P.y-110,'THE BELL','#ffb347')}
-  else{sfx.horn(.35);shake=3;if(mode==='board')renderBoard()}}
+  else{sfx.horn(.35);shake=3;if(mode==='board'){newShift();renderBoard()}}}
 // live Bitcoin blocks from mempool.space (works on the GitHub site; a sandboxed preview falls back to a simulated 10-minute bell)
-const live={status:'off',height:null,hash:null,ws:null,last:0};
+const live={status:'off',height:null,hash:null,ws:null,last:0,t0:0,retry:8000};
 function useLive(){return save.mode==='B'&&live.status==='live'}
 function liveBlock(b,initial){if(!b||!b.id||(live.height!==null&&b.height<=live.height))return;live.height=b.height;live.hash=b.id;
- if(initial){blockT=Math.max(0,(Date.now()-b.timestamp*1000)/1000)}else ringBell();if(mode==='board')renderBoard()}
+ // t0 = when this block opened on the real clock: its arrival time when we saw it arrive, its own timestamp when we joined late
+ live.t0=initial?Math.min(Date.now(),b.timestamp*1000):Date.now();
+ if(save.mode!=='B'){if(mode==='board')renderBoard();return}   // Fast practice keeps its own simulated bell
+ if(initial){blockT=Math.max(0,(Date.now()-live.t0)/1000);if(mode==='board'){newShift();renderBoard()}}else ringBell()}
 async function startLive(){live.status='connecting';try{const r=await fetch('https://mempool.space/api/blocks',{cache:'no-store'});if(!r.ok)throw 0;const l=(await r.json()).sort((a,b)=>b.height-a.height);liveBlock(l[0],live.height===null);
-  const ws=live.ws=new WebSocket('wss://mempool.space/api/v1/ws');ws.onopen=()=>{live.last=Date.now();ws.send(JSON.stringify({action:'want',data:['blocks']}));live.status='live';if(mode==='board')renderBoard()};
+  const ws=live.ws=new WebSocket('wss://mempool.space/api/v1/ws');ws.onopen=()=>{live.last=Date.now();live.retry=8000;ws.send(JSON.stringify({action:'want',data:['blocks']}));live.status='live';if(save.mode==='B')blockT=Math.max(0,(Date.now()-live.t0)/1000);if(mode==='board'){newShift();renderBoard()}};
   ws.onmessage=ev=>{live.last=Date.now();let d;try{d=JSON.parse(ev.data)}catch(e){return}if(d.block)liveBlock(d.block,false)};ws.onclose=ws.onerror=()=>lostLive()}catch(e){lostLive()}}
-function lostLive(){if(live.ws){live.ws.onclose=live.ws.onerror=live.ws.onmessage=null;try{live.ws.close()}catch(e){}live.ws=null}const was=live.status;live.status=live.height===null?'none':'lost';if(was!=='none'||live.height!==null)setTimeout(startLive,8000);scheduleBell();if(mode==='board')renderBoard()}
+function lostLive(){if(live.ws){live.ws.onclose=live.ws.onerror=live.ws.onmessage=null;try{live.ws.close()}catch(e){}live.ws=null}const was=live.status;live.status=live.height===null?'none':'lost';if(was!=='none'||live.height!==null){setTimeout(startLive,live.retry);live.retry=Math.min(120000,live.retry*2)}
+ // only start a simulated bell if none is waiting: rescheduling on every failed retry pushed the bell back for ever
+ if(nextBell<=T)scheduleBell();if(mode==='board')renderBoard()}
 setInterval(()=>{if(live.status==='live'&&Date.now()-live.last>60000)lostLive()},5000);
 function bellMean(){return save.mode==='B'?600:150}
 function scheduleBell(){nextBell=T+Math.max(12,expRand(bellMean()))}
@@ -358,7 +381,8 @@ function newShift(){
 }
 
 function startRun(){
- charges=buy;runCost=300+(buy-1)*EXTRA;if(save.pts<runCost)return;save.pts-=runCost;persist();
+ charges=buy;runCost=300+(buy-1)*EXTRA;if(save.pts<runCost)return;save.pts-=runCost;
+ sealing=0;doorClose=0;hatch=0;$('seal').style.display='none';save.pending={c:runCost,d:1};persist();
  P={extra:charges-1,seg:0,pickK:0,x:SHAFT,y:GROUND,lvl:-1,st:'climb',face:1,ph:0,lamp:false,crouch:false,val:0,kg:0,down:false,deep:0,act:0,grab:0,stepK:0,noiseK:0,heartK:0,drilling:null};
  mode='run';show('hud');$('touch').hidden=!TOUCH;hintStage=0;
  drips=[];sparks=[];texts=[];
@@ -368,13 +392,15 @@ function endRun(kind){
  if(mode!=='run')return;sfx.drillOff();
  let haul=0,refund=0;if(kind==='out'){haul=P.val;if(haul<=0)kind='empty'}
  if(kind==='out'||kind==='empty')refund=Math.min(charges,P.extra)*EXTRA;
- save.pts+=haul+refund;save.runs++;const net=haul+refund-runCost;
- save.ledger.unshift({d:Math.max(1,P.deep),n:net,k:kind});save.ledger=save.ledger.slice(0,6);persist();
+ if(kind==='void')refund=runCost;   // the bell rang before he ever went down: nothing was risked, the run is returned
+ if(sealing>0){sealing=0;doorClose=0;hatch=0}   // out or caught during the 3 seconds: the seal must not carry into the next run
+ delete save.pending;save.pts+=haul+refund;if(kind!=='void')save.runs++;const net=haul+refund-runCost;
+ if(kind!=='void'){save.ledger.unshift({d:Math.max(1,P.deep),n:net,k:kind});save.ledger=save.ledger.slice(0,6)}persist();
  mode='result';$('vig').style.boxShadow='none';$('hud').hidden=true;$('touch').hidden=true;
- const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN'}[kind];$('rL').textContent='DEEPEST · LEVEL '+Math.max(1,P.deep);
- $('rT').textContent=T2;$('rT').style.color=kind==='out'?'#e3a845':kind==='empty'?'#d8dde3':'#d9473b';
- $('rS').textContent=kind==='out'?`Haul ${haul.toLocaleString()} · run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net>0?'+':''}${net.toLocaleString()}`:kind==='empty'?`Run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net}`:`Run cost ${runCost} lost${P.val?' · '+P.val.toLocaleString()+' left below':''}`;
- const fl=FLAVOR[kind];$('rF').textContent=fl[Math.random()*fl.length|0];
+ const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN',void:'TOO LATE'}[kind];$('rL').textContent=kind==='void'?'YOU NEVER WENT DOWN':'DEEPEST · LEVEL '+Math.max(1,P.deep);
+ $('rT').textContent=T2;$('rT').style.color=kind==='out'?'#e3a845':kind==='empty'||kind==='void'?'#d8dde3':'#d9473b';
+ $('rS').textContent=kind==='out'?`Haul ${haul.toLocaleString()} · run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net>0?'+':''}${net.toLocaleString()}`:kind==='void'?`The bell rang before you went down · run cost ${runCost} returned`:kind==='empty'?`Run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net}`:`Run cost ${runCost} lost${P.val?' · '+P.val.toLocaleString()+' left below':''}`;
+ const fl=FLAVOR[kind];$('rF').textContent=(kind==='out'&&net<0&&P.deep<=1&&save.runs<=5)?'One door on the first floor rarely covers the run. Deeper doors hold more, and extra drill charges open more of them.':fl[Math.random()*fl.length|0];
  if(kind==='caught')sfx.caught();
  show('result');
 }
@@ -383,10 +409,10 @@ function show(id){document.body.classList.toggle('boardOn',id==='board');documen
 // ---------- board ui ----------
 function renderBoard(){
  charges=buy;runCost=300+(buy-1)*EXTRA;$('cN').textContent=buy;$('bCost').textContent=runCost;$('bPts').textContent=save.pts.toLocaleString();
- const go=$('bGo');if(save.pts<300){go.textContent='BORROW FROM PETRIK (RESET 2000)';go.disabled=false}else{go.textContent='GO DOWN';go.disabled=save.pts<runCost}
+ const go=$('bGo');if(save.pts<300){go.textContent='OUT OF POINTS · BORROW 2,000';go.disabled=false}else{go.textContent='GO DOWN';go.disabled=save.pts<runCost}
  $('mP').classList.toggle('on',save.mode==='P');
- const fd=$('bFeed');if(save.mode==='P')fd.textContent='Fast practice: simulated bell, about 2½ minutes on average.';else if(live.status==='live')fd.textContent=`Live: block ${live.height.toLocaleString()} from mempool.space. The bell rings on the next real block.`;else if(live.status==='connecting')fd.textContent='Connecting to the Bitcoin network…';else if(live.status==='lost')fd.textContent='Live feed lost, reconnecting. Meanwhile the bell is simulated, about 10 minutes on average.';else fd.textContent='No live feed on this page, so the bell is simulated at Bitcoin pace, about 10 minutes on average.';$('mB').classList.toggle('on',save.mode==='B');
- $('ledger').innerHTML=save.ledger.map(l=>`<li><span>L${l.d} ${l.k==='caught'?'CAUGHT':l.k==='sealed'?'SEALED':l.k==='empty'?'EMPTY':''}</span><span class="${l.n<0?'neg':'pos'}">${l.n>0?'+':''}${l.n.toLocaleString()}</span></li>`).join('')||'<li><span>No runs yet</span></li>';
+ const fd=$('bFeed');if(save.mode==='P')fd.textContent='Fast practice: simulated bell, about 2½ minutes on average.';else if(live.status==='live')fd.textContent=`Live: block ${live.height.toLocaleString()} from mempool.space. The bell rings on the next real block: about 10 minutes from now on average, however long this one has been open.`;else if(live.status==='connecting')fd.textContent='Connecting to the Bitcoin network…';else if(live.status==='lost')fd.textContent='Live feed lost, reconnecting. Meanwhile the bell is simulated, about 10 minutes on average.';else fd.textContent='No live feed on this page, so the bell is simulated at Bitcoin pace, about 10 minutes on average.';$('mB').classList.toggle('on',save.mode==='B');
+ $('ledger').innerHTML=save.ledger.map(l=>`<li><span>L${l.d} ${l.k==='caught'?'CAUGHT':l.k==='sealed'?'SEALED':l.k==='empty'?'EMPTY':l.k==='left'?'LEFT':''}</span><span class="${l.n<0?'neg':'pos'}">${l.n>0?'+':''}${l.n.toLocaleString()}</span></li>`).join('')||'<li><span>No runs yet</span></li>';
 }
 function openBoard(){newShift();mode='board';show('board');renderBoard()}
 $('bStart').onclick=()=>{auInit();openBoard()};
@@ -397,13 +423,17 @@ addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('help').hidden)$('hBack'
 $('rGo').onclick=openBoard;
 $('cMinus').onclick=()=>{buy=Math.max(1,buy-1);renderBoard()};
 $('cPlus').onclick=()=>{buy=Math.min(4,buy+1);renderBoard()};
-$('mP').onclick=()=>{save.mode='P';persist();scheduleBell();newShift();renderBoard()};
-$('mB').onclick=()=>{save.mode='B';persist();scheduleBell();newShift();renderBoard()};
-$('bGo').onclick=()=>{auInit();if(save.pts<300){save.pts=2000;persist();renderBoard();return}startRun()};
+function setMode(m){if(save.mode===m)return;save.mode=m;persist();scheduleBell();blockT=(useLive()&&live.t0)?Math.max(0,(Date.now()-live.t0)/1000):0;newShift();renderBoard()}
+$('mP').onclick=()=>setMode('P');
+$('mB').onclick=()=>setMode('B');
+$('bHelp').onclick=()=>show('help');
+// another tab of the game changed the save: take its points and ledger so the two never overwrite each other
+addEventListener('storage',e=>{if(e.key!=='vaulthours.v1')return;const s=readSave();if(!s)return;const keep=save.mode,pend=save.pending;save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.lootL=s.lootL;if(save.looted){const h=save.looted.h;let lt=save.lootL.find(l=>l.h===h);if(!lt){lt={h,m:save.looted.m};save.lootL.unshift(lt)}else Object.assign(lt.m,save.looted.m);save.looted=lt}save.mode=keep;if(pend&&mode==='run')save.pending=pend;else delete save.pending;if(mode==='board'){newShift();renderBoard()}});
+$('bGo').onclick=()=>{auInit();const s=readSave();if(s&&mode==='board'){save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs}if(save.pts<300){save.pts=2000;persist();renderBoard();return}if(save.pts<300+(buy-1)*EXTRA){renderBoard();return}startRun()};
 
 // ---------- input ----------
 const KM={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyE:'act',Space:'act',ShiftLeft:'sneak',ShiftRight:'sneak'};
-addEventListener('keydown',e=>{auInit();const k=KM[e.code];if(k){keys[k]=true;if(mode==='run')e.preventDefault()}if(e.code==='KeyL')toggleLamp();if(e.code==='KeyC')keys.close=true;if(e.code==='KeyM')$('mute').onclick();if(e.code==='KeyQ')dropBag()});
+addEventListener('keydown',e=>{auInit();const k=KM[e.code];if(k){keys[k]=true;if(mode==='run')e.preventDefault()}if(e.repeat)return;if(e.code==='KeyL')toggleLamp();if(e.code==='KeyC')keys.close=true;if(e.code==='KeyM')$('mute').onclick();if(e.code==='KeyQ')dropBag()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
@@ -425,14 +455,14 @@ function sf(){return 1-.45*Math.min(1,P.kg/CAP)}
 
 // ---------- update ----------
 function update(dt){
- T+=dt;blockT+=dt;
+ T+=dt;blockT+=dt;if(useLive()&&live.t0&&sealing<=0)blockT=Math.max(0,(Date.now()-live.t0)/1000);
  loadSamples();
  if(AU.pick&&(mode!=='run'||!P||T-(P.pickT||0)>.15)){AU.pick.stop();AU.pick=null}
  if(mode==='run'&&P){loadRadio();radioT-=dt;if(radioT<=0){radioT=R(16,34);let best=null,bd=1300;for(const g of guards){if(g.lvl!==P.lvl||g.st!=='patrol')continue;const d=Math.abs(g.x-P.x);if(d<bd){bd=d;best=g}}
    if(best&&radio(clamp(1-bd/1300,.12,1)))float(best.x,floorY(best.lvl)-112,'kssht…','rgba(200,208,216,.7)')}}
  if(!useLive()&&T>=nextBell&&sealing<=0){scheduleBell();ringBell()}
  if(sealing>0){sealing-=dt;doorClose=clamp((3-sealing)/2.4,0,1);hatch=clamp((3-sealing)/3,0,1);
-  if(sealing<=0){sealing=0;if(mode==='run'&&P.st!=='out')endRun('sealed');setTimeout(()=>{if(sealing<=0){doorClose=0;hatch=0}},400)}}
+  if(sealing<=0){sealing=0;if(mode==='run'&&P.st!=='out'){const lastLadder=P.st==='climb'&&P.seg===0;endRun(lastLadder?(P.down?'out':'void'):'sealed')}setTimeout(()=>{if(sealing<=0){doorClose=0;hatch=0}},400)}}
  shake=Math.max(0,shake-dt*12);
  // guards
  for(const g of guards)updGuard(g,dt);
@@ -467,17 +497,17 @@ function updGuard(g,dt){
  if(g.st==='patrol'){g.x+=g.dir*g.sp*(g.alert?1.3:1)*dt;if(g.x>g.mx||g.x<g.mn){g.x=clamp(g.x,g.mn,g.mx);g.st='pause';g.tm=R(1.4,2.6)}else if(Math.random()<dt*.07){g.st='look';g.tm=2.4;g.flip=0}}
  else if(g.st==='pause'){g.tm-=dt*(g.alert?1.6:1);if(g.tm<=0){g.dir*=-1;g.st='patrol'}}
  else if(g.st==='look'){g.tm-=dt;if(g.tm<1.6&&!g.flip){g.dir*=-1;g.flip=1}if(g.tm<.6&&g.flip===1){g.dir*=-1;g.flip=2}if(g.tm<=0)g.st='patrol'}
- else if(g.st==='investigate'){const d=g.tx-g.x;g.dir=Math.sign(d)||g.dir;g.x+=g.dir*g.sp*1.4*dt;if(Math.abs(d)<10){g.st='search';g.tm=3.2}}
+ else if(g.st==='investigate'){g.tx=clamp(g.tx,GEND,WW-GEND);const d=g.tx-g.x;g.dir=Math.sign(d)||g.dir;g.x+=g.dir*g.sp*1.4*dt;if(Math.abs(d)<10){g.st='search';g.tm=3.2}}
  else if(g.st==='search'){g.tm-=dt;if(Math.floor(g.tm/1.05)!==Math.floor((g.tm+dt)/1.05))g.dir*=-1;if(g.tm<=0){g.st='return';if(g.chased){g.chased=false;if(mode==='run'&&P&&P.lvl===g.lvl&&Math.abs(P.x-g.x)<1000){const v=clamp(1-Math.abs(P.x-g.x)/1000,.2,1);play('nothing',.6*v,{lp:900+3500*v});float(g.x,floorY(g.lvl)-112,'“Must’ve been nothing.”','rgba(200,208,216,.8)')}}}}
  else if(g.st==='return'){const c=(g.mn+g.mx)/2;g.dir=Math.sign(c-g.x)||1;g.x+=g.dir*g.sp*dt;if(g.x>g.mn&&g.x<g.mx)g.st='patrol'}
  else if(g.st==='talk'){g.tm-=dt;if(g.tm<=0){g.st='patrol';g.meetK=R(25,40)}}
  else if(g.st==='suspect'){g.tm-=dt}
  else if(g.st==='chase'){if(P){const tx=(P.lvl===g.lvl&&P.st!=='climb')?P.x:(g.last||g.x);const d=tx-g.x;if(Math.abs(d)>4){g.dir=Math.sign(d);g.x+=g.dir*g.sp*1.75*dt}}}
- g.x=clamp(g.x,260,WW-260);
+ {const e=(g.st==='chase'||g.st==='investigate'||g.st==='search'||g.st==='return')?GEND:260;g.x=clamp(g.x,e,WW-e)}   // on a chase he follows right up to the stair door, so no strip of floor is out of his reach
  g.meetK=Math.max(0,(g.meetK||0)-dt);
  if((g.st==='patrol'||g.st==='pause')&&!g.meetK){for(const o of guards){if(o===g||o.lvl!==g.lvl||o.meetK||(o.st!=='patrol'&&o.st!=='pause'))continue;if(Math.abs(o.x-g.x)<46){const tt=R(4,7);for(const q of [g,o]){q.st='talk';q.tm=tt;q.meetK=1}g.dir=Math.sign(o.x-g.x)||1;o.dir=-g.dir;
    if(mode==='run'&&P&&P.lvl===g.lvl&&Math.abs(P.x-g.x)<1100){const v=clamp(1-Math.abs(P.x-g.x)/1100,.15,1);if(Math.random()<.5)radio(v);play('murmur',.8*v,{lp:900+4000*v})||murmur(tt,v)}break}}}
- if(mode==='run'){for(const v of vaults){if(v.lvl!==g.lvl||v.found||v.oa<.3)continue;const dx=v.x-g.x;if((Math.sign(dx)===g.dir&&Math.abs(dx)<300)||Math.abs(dx)<70){v.found=true;float(g.x,floorY(g.lvl)-118,'Bay '+String(v.lvl*4+VX.indexOf(v.x)+1).padStart(2,'0')+' is open!','#ff8a5a');sfx.alert();
+ if(mode==='run'){for(const v of vaults){if(v.lvl!==g.lvl||v.found||v.oa<.3)continue;const dx=v.x-g.x;if((Math.sign(dx)===g.dir&&Math.abs(dx)<300)||Math.abs(dx)<70){v.found=true;float(g.x,floorY(g.lvl)-118,'Bay '+String(v.lvl*5+VX.indexOf(v.x)+1).padStart(2,'0')+' is open!','#ff8a5a');sfx.alert();
    for(const o of guards)if(o.lvl===g.lvl){o.alert=true;if(o.st!=='chase'&&o.st!=='suspect'){o.st='investigate';o.tx=clamp(v.x+R(-160,160),o.mn-120,o.mx+120);o.bub=2}}}}}
  if(moving)g.ph+=dt*(g.st==='chase'?9:6.5);
  if(mode==='run'&&P&&P.st!=='out'){
@@ -492,11 +522,13 @@ function updGuard(g,dt){
    if(g.sus>1)g.sus=1;
   }else{g.sus=Math.max(0,g.sus-dt*(g.st==='chase'?.2:.32));if((g.st==='suspect'||g.st==='chase')&&g.sus<.18){g.st='investigate';g.tx=g.last||g.x;g.bub=1.5}}
   const hid=P.crouch&&inAlcove(P.x)&&!P.lamp,sawDive=g.seenT&&T-g.seenT<.7&&g.st==='chase';
-  if(P.lvl===g.lvl&&P.st!=='climb'&&P.x>160&&P.x<WW-160&&Math.abs(P.x-g.x)<20&&(!hid||sawDive)){endRun('caught')}
+  // two guards talking are busy with each other: in the dark they neither see nor grab someone slipping past (walking is still heard)
+  if(P.lvl===g.lvl&&P.st!=='climb'&&P.x>160&&P.x<WW-160&&Math.abs(P.x-g.x)<20&&(!hid||sawDive)&&!(g.st==='talk'&&!P.lamp)){endRun('caught')}
  }
 }
 function canSee(g){
  if(P.lvl!==g.lvl||P.st==='climb'||P.x<160||P.x>WW-160)return 0;
+ if(g.st==='talk'&&!P.lamp&&!P.drilling)return 0;
  const dx=P.x-g.x;if(Math.sign(dx)!==g.dir&&Math.abs(dx)>16)return 0;
  const d=Math.abs(dx);let range=P.lamp?420:200;
  const hid=P.crouch&&inAlcove(P.x)&&!P.lamp;if(hid)return 0;if(P.crouch)range*=.6;
@@ -523,12 +555,12 @@ function updPlayer(dt){
   else if(L||Rt)say('Climb to a floor first',.3);
   if(save.runs<2&&atBot&&hintStage===0)say(TOUCH?'◀ ▶ to step off the ladder':'A / D to step off the ladder',.3);
  }else{
-  const f=floorY(P.lvl);P.y=f;P.deep=Math.max(P.deep,P.lvl+1);
+  const f=floorY(P.lvl);P.y=f;if(P.lvl+1>P.deep){P.deep=P.lvl+1;if(save.pending){save.pending.d=P.deep;persist()}}
   const upX=segX(P.lvl),dnX=P.lvl<LV-1?segX(P.lvl+1):null,gt=dnX!==null?gates[P.lvl+1]:null;
   if(U&&!A&&Math.abs(P.x-upX)<90){if(doorClose>.75){say('The fire door is shut',.4)}else{P.st='climb';P.seg=P.lvl;P.x=upX;P.crouch=false;return}}
   if(D&&!A&&dnX!==null&&Math.abs(P.x-dnX)<90){if(!gt.open)say(`Gate to level ${P.lvl+2} is locked · hold E to pick it`,.3);else{P.st='climb';P.seg=P.lvl+1;P.x=dnX;P.y=floorY(P.lvl);P.crouch=false;return}}
   if(U&&Math.abs(P.x-upX)>=90&&!inAlcove(P.x))say(`The way up is at the ${upX<WW/2?'left':'right'} end of this floor`,.4);
-  if(dnX!==null&&Math.abs(P.x-dnX)<90&&!gt.open){if(A){act=true;gt.p+=dt/(P.lamp?2:3);P.prog=[gt.p,'LOCK'];say(`Picking the lock… ${Math.round(gt.p*100)}%${P.lamp?'':' · slow in the dark'}`,.2);P.pickT=T;if(!AU.pick&&AU.smp.pick)AU.pick=loopS('pick',.55);P.pickK-=dt;if(P.pickK<=0){P.pickK=1;noise(P.lvl,P.x,200);tone('square',R(1800,2400),1500,.05,.03)}if(gt.p>=1){gt.open=true;P.done=[T,'GATE OPEN ✓'];sfx.grind(.8);float(dnX,floorY(P.lvl)-120,'gate open','#e3a845')}}else if(!D)say(`Gate down to level ${P.lvl+2} · hold E to pick the lock · ${Math.round(gt.p*100)}%`,.2)}
+  if(dnX!==null&&Math.abs(P.x-dnX)<90&&!gt.open){if(A){act=true;gt.p+=dt/(P.lamp?2:3);P.prog=[gt.p,'LOCK'];say(`Picking the lock… ${Math.min(100,Math.round(gt.p*100))}%${P.lamp?'':' · slow in the dark'}`,.2);P.pickT=T;if(!AU.pick&&AU.smp.pick)AU.pick=loopS('pick',.55);P.pickK-=dt;if(P.pickK<=0){P.pickK=1;noise(P.lvl,P.x,200);tone('square',R(1800,2400),1500,.05,.03)}if(gt.p>=1){gt.open=true;P.done=[T,'GATE OPEN ✓'];sfx.grind(.8);float(dnX,floorY(P.lvl)-120,'gate open','#e3a845')}}else if(!D)say(`Gate down to level ${P.lvl+2} · hold E to pick the lock · ${Math.round(gt.p*100)}%`,.2)}
   if(D&&inAlcove(P.x)&&!L&&!Rt){if(!P.crouch){const a=AX.find(a=>Math.abs(a-P.x)<30);P.hideFrom=P.x;P.x=a}if(!P.crouch)float(P.x,f-80,P.lamp?'lamp on · not hidden':'hidden','#8ea6c0');P.crouch=true}
   if(P.crouch&&inAlcove(P.x)&&P.lamp)say('Your lamp is on · L to turn it off and hide',.2);
   let mv=(Rt?1:0)-(L?1:0);
@@ -551,6 +583,7 @@ function updPlayer(dt){
     const wg=+(1.4+P.lvl*.6).toFixed(1);
     if(A)P.auto=v;
     if(A||P.auto===v){if(P.kg+wg>CAP){say('Bag is full',.3);P.auto=null}else{act=true;P.grab+=dt/(P.lamp?.7:1.15);P.prog=[P.grab,'BAR '+(5-v.left)+'/4'];if(P.grab>=1){P.grab=0;v.left--;save.looted.m[vaults.indexOf(v)]=v.left;persist();if(!v.left){P.auto=null;say(`Vault empty · ${TOUCH?'CLOSE':'C'} to shut the door`,2)}const amt=Math.round(vv(v)/4);P.val+=amt;P.kg+=wg;sfx.clink();noise(P.lvl,P.x,140);float(P.x,f-110,'+'+amt,'#e3a845')}}}
+    else if(P.kg+wg>CAP){P.grab=0;say(`Bag is full · climb out, or Q to drop it · ${TOUCH?'hold CLOSE':'C'} shuts the door`,.2)}
     else{P.grab=0;say(`Press E to take all ${v.left} bars · ${fillNow()<1?'~':''}${(Math.round(vv(v)/4)*v.left).toLocaleString()} total · ${TOUCH?'hold CLOSE':'press C'} to shut the door`,.2)}
    }else{P.grab=0;say(`Empty · ${TOUCH?'hold CLOSE':'press C'} to shut the door so guards don’t notice`,.2)}
   }
@@ -800,7 +833,7 @@ function hud(dt){
 
 // ---------- loop ----------
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);draw();hud(dt)}catch(e){console.error(e)}requestAnimationFrame(frame)}
+function frame(now){let dt=Math.min(.25,(now-last)/1000);last=now;try{const all=dt;while(dt>1e-6){const h=Math.min(.05,dt);update(h);dt-=h}draw();hud(all)}catch(e){console.error(e)}requestAnimationFrame(frame)}
 buildWorld();newShift();scheduleBell();blockT=R(10,40);startLive();
 // painted art: loaded from art/ next to the page; anything missing keeps the code-drawn look
 (function(){const F={rig_body:'rig_body',rig_leg:'rig_leg',g_body:'g_body',g_leg:'g_leg',g_arm:'g_arm',wall0:'wall_cold',wall1:'wall_rust',wall2:'wall_gold',door:'vault_door',inside:'vault_inside',alcove:'alcove',street:'street',title:'title',run:'run',climb:'climb',kneel:'kneel',guard:'guard'};let left=Object.keys(F).length,got=0;
