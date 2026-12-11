@@ -207,7 +207,7 @@ let save={pts:2000,ledger:[],mode:'B',runs:0,v2:true};
 // a save that was edited by hand or written by an older build must never stop the page
 function cleanSave(s){
  if(!s||typeof s!=='object'||typeof s.pts!=='number'||!isFinite(s.pts))return null;
- const o={pts:Math.max(0,Math.round(s.pts)),mode:s.mode==='P'?'P':'B',runs:Number.isFinite(s.runs)?Math.max(0,s.runs|0):0,v2:true,seed:typeof s.seed==='string'&&/^[0-9a-f]{16,}$/.test(s.seed)?s.seed:null,salt:typeof s.salt==='string'&&/^[0-9a-f]{16}$/.test(s.salt)?s.salt:null};
+ const o={muted:!!s.muted,pts:Math.max(0,Math.round(s.pts)),mode:s.mode==='P'?'P':'B',runs:Number.isFinite(s.runs)?Math.max(0,s.runs|0):0,v2:true,seed:typeof s.seed==='string'&&/^[0-9a-f]{16,}$/.test(s.seed)?s.seed:null,salt:typeof s.salt==='string'&&/^[0-9a-f]{16}$/.test(s.salt)?s.salt:null};
  if(s.seen&&typeof s.seen.h==='string'&&Number.isFinite(s.seen.t))o.seen={h:s.seen.h,t:s.seen.t};
  o.ledger=(Array.isArray(s.ledger)?s.ledger:[]).filter(l=>l&&typeof l==='object'&&Number.isFinite(l.n)&&Number.isFinite(l.d)).slice(0,6).map(l=>({d:l.d|0,n:Math.round(l.n),k:String(l.k||'')}));
  o.lootL=(Array.isArray(s.lootL)?s.lootL:[]).filter(l=>l&&typeof l==='object'&&typeof l.h==='string'&&l.m&&typeof l.m==='object').slice(0,4).map(l=>{const m={};for(const k in l.m){const n=l.m[k];if(/^\d+$/.test(k)&&Number.isFinite(n))m[k]=clamp(n|0,0,4)}return{h:l.h,m}});
@@ -223,7 +223,8 @@ function shiftSeed(hash){let h=0x811c9dc5;const t=hash+'|'+save.salt;for(let i=0
 const persist=()=>{try{const o=Object.assign({},save);delete o.looted;localStorage.setItem('vaulthours.v1',JSON.stringify(o))}catch(e){}};
 persist();   // so a second tab opened now reads the same secret
 // a run that was left by closing or reloading the page: the cost is gone, so say so in the ledger
-if(save.pending){save.ledger.unshift({d:Math.max(1,save.pending.d),n:-save.pending.c,k:'left'});save.ledger=save.ledger.slice(0,6);delete save.pending;persist()}
+const runBeat=()=>{try{return +localStorage.getItem('vaulthours.run')||0}catch(e){return 0}};
+if(save.pending&&Date.now()-runBeat()>6000){save.ledger.unshift({d:Math.max(1,save.pending.d),n:-save.pending.c,k:'left'});save.ledger=save.ledger.slice(0,6);delete save.pending;persist()}
 
 // ---------- canvas ----------
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -353,8 +354,9 @@ function ringBell(){if(sealing>0)return;blockT=0;if(!useLive()){live.seed=null;s
   if(mode==='run'){sealing=3;sfx.horn(1);sfx.grind(8);shake=10;float(P.x,P.y-110,'THE BELL','#ffb347')}
   else{sfx.horn(.35);shake=3;if(mode==='board'){newShift();renderBoard()}}}
 // live Bitcoin blocks from mempool.space (works on the GitHub site; a sandboxed preview falls back to a simulated 10-minute bell)
-const live={status:'off',height:null,hash:null,ws:null,last:0,t0:0,retry:8000};
-function useLive(){return save.mode==='B'&&live.status==='live'}
+const live={status:'off',height:null,hash:null,ws:null,last:0,t0:0,retry:8000,lostAt:0};
+// live also covers a short reconnect (3 minutes): the shift and the bell stay tied to the last real block instead of swapping to a simulated one
+function useLive(){return save.mode==='B'&&!!live.hash&&(live.status==='live'||Date.now()-live.lostAt<180000)}
 function liveBlock(b,initial){if(!b||!b.id||(live.height!==null&&b.height<=live.height))return;live.height=b.height;live.hash=b.id;
  // t0 = when this block opened on the real clock: its arrival time when we saw it arrive, its own timestamp when we joined late
  // a block we watched arrive keeps that arrival time across a reload, so reloading cannot skip the half-empty first minutes
@@ -364,10 +366,11 @@ function liveBlock(b,initial){if(!b||!b.id||(live.height!==null&&b.height<=live.
 async function startLive(){live.status='connecting';try{const r=await fetch('https://mempool.space/api/blocks',{cache:'no-store'});if(!r.ok)throw 0;const l=(await r.json()).sort((a,b)=>b.height-a.height);liveBlock(l[0],live.height===null);
   const ws=live.ws=new WebSocket('wss://mempool.space/api/v1/ws');ws.onopen=()=>{live.last=Date.now();live.retry=8000;ws.send(JSON.stringify({action:'want',data:['blocks']}));live.status='live';if(save.mode==='B')blockT=Math.max(0,(Date.now()-live.t0)/1000);if(mode==='board'){newShift();renderBoard()}};
   ws.onmessage=ev=>{live.last=Date.now();let d;try{d=JSON.parse(ev.data)}catch(e){return}if(d.block)liveBlock(d.block,false)};ws.onclose=ws.onerror=()=>lostLive()}catch(e){lostLive()}}
-function lostLive(){if(live.ws){live.ws.onclose=live.ws.onerror=live.ws.onmessage=null;try{live.ws.close()}catch(e){}live.ws=null}const was=live.status;live.status=live.height===null?'none':'lost';if(was!=='none'||live.height!==null){setTimeout(startLive,live.retry);live.retry=Math.min(120000,live.retry*2)}
+function lostLive(){if(live.ws){live.ws.onclose=live.ws.onerror=live.ws.onmessage=null;try{live.ws.close()}catch(e){}live.ws=null}const was=live.status;if(was==='live')live.lostAt=Date.now();live.status=live.height===null?'none':'lost';if(was!=='none'||live.height!==null){setTimeout(startLive,live.retry);live.retry=Math.min(120000,live.retry*2)}
  // only start a simulated bell if none is waiting: rescheduling on every failed retry pushed the bell back for ever
  if(nextBell<=T)scheduleBell();if(mode==='board')renderBoard()}
-setInterval(()=>{if(live.status==='live'&&Date.now()-live.last>60000)lostLive()},5000);
+setInterval(()=>{if(live.status!=='live'||Date.now()-live.last<=60000)return;live.last=Date.now();
+ fetch('https://mempool.space/api/blocks',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{l.sort((a,b)=>b.height-a.height);liveBlock(l[0],false)}).catch(()=>{if(live.status==='live')lostLive()})},5000);
 function bellMean(){return save.mode==='B'?600:150}
 function scheduleBell(){nextBell=T+Math.max(12,expRand(bellMean()))}
 
@@ -418,7 +421,7 @@ function renderBoard(){
  charges=buy;runCost=300+(buy-1)*EXTRA;$('cN').textContent=buy;$('bCost').textContent=runCost;$('bPts').textContent=save.pts.toLocaleString();
  const go=$('bGo');if(save.pts<300){go.textContent='OUT OF POINTS · BORROW 2,000';go.disabled=false}else{go.textContent='GO DOWN';go.disabled=save.pts<runCost}
  $('mP').classList.toggle('on',save.mode==='P');
- const fd=$('bFeed');if(save.mode==='P')fd.textContent='Fast practice: simulated bell, about 2½ minutes on average.';else if(live.status==='live')fd.textContent=`Live: block ${live.height.toLocaleString()} from mempool.space. The bell rings on the next real block: about 10 minutes from now on average, however long this one has been open.`;else if(live.status==='connecting')fd.textContent='Connecting to the Bitcoin network…';else if(live.status==='lost')fd.textContent='Live feed lost, reconnecting. Meanwhile the bell is simulated, about 10 minutes on average.';else fd.textContent='No live feed on this page, so the bell is simulated at Bitcoin pace, about 10 minutes on average.';$('mB').classList.toggle('on',save.mode==='B');
+ const fd=$('bFeed');if(save.mode==='P')fd.textContent='Fast practice: simulated bell, about 2½ minutes on average.';else if(live.status==='live')fd.textContent=`Live: block ${live.height.toLocaleString()} from mempool.space. The bell rings on the next real block: about 10 minutes from now on average, however long this one has been open.`;else if(live.status==='connecting')fd.textContent='Connecting to the Bitcoin network…';else if(useLive())fd.textContent=`Reconnecting to the Bitcoin network. Block ${live.height.toLocaleString()}: the bell is still the next real block.`;else if(live.status==='lost')fd.textContent='Live feed lost, reconnecting. Meanwhile the bell is simulated, about 10 minutes on average.';else fd.textContent='No live feed on this page, so the bell is simulated at Bitcoin pace, about 10 minutes on average.';$('mB').classList.toggle('on',save.mode==='B');
  $('ledger').innerHTML=save.ledger.map(l=>`<li><span>L${l.d} ${l.k==='caught'?'CAUGHT':l.k==='sealed'?'SEALED':l.k==='empty'?'EMPTY':l.k==='left'?'LEFT':''}</span><span class="${l.n<0?'neg':'pos'}">${l.n>0?'+':''}${l.n.toLocaleString()}</span></li>`).join('')||'<li><span>No runs yet</span></li>';
 }
 function openBoard(){newShift();mode='board';show('board');renderBoard()}
@@ -435,22 +438,25 @@ $('mP').onclick=()=>setMode('P');
 $('mB').onclick=()=>setMode('B');
 $('bHelp').onclick=()=>show('help');
 // another tab of the game changed the save: take its points and ledger so the two never overwrite each other
-addEventListener('storage',e=>{if(e.key!=='vaulthours.v1')return;const s=readSave();if(!s)return;const keep=save.mode,pend=save.pending;if(s.salt)save.salt=s.salt;if(s.seen)save.seen=s.seen;save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.lootL=s.lootL;if(save.looted){const h=save.looted.h;let lt=save.lootL.find(l=>l.h===h);if(!lt){lt={h,m:save.looted.m};save.lootL.unshift(lt)}else Object.assign(lt.m,save.looted.m);save.looted=lt}save.mode=keep;if(pend&&mode==='run')save.pending=pend;else delete save.pending;if(mode==='board'){newShift();renderBoard()}});
+addEventListener('storage',e=>{if(e.key!=='vaulthours.v1')return;const s=readSave();if(!s)return;const keep=save.mode,pend=save.pending;if(s.salt)save.salt=s.salt;if(s.seen)save.seen=s.seen;save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.lootL=s.lootL;if(save.looted){const h=save.looted.h;let lt=save.lootL.find(l=>l.h===h);if(!lt){lt={h,m:save.looted.m};save.lootL.unshift(lt)}else for(const k in save.looted.m)lt.m[k]=Math.min(lt.m[k]===undefined?4:lt.m[k],save.looted.m[k]);save.looted=lt;
+  if(mode==='run')vaults.forEach((v,j)=>{const l=lt.m[j];if(l!==undefined&&l<v.left){v.left=l;v.broken=true;v.charged=true;v.drill=1}})}save.mode=keep;if(pend&&mode==='run')save.pending=pend;else if(s.pending)save.pending=s.pending;else delete save.pending;if(mode==='board'){newShift();renderBoard()}});
 $('bGo').onclick=()=>{auInit();const s=readSave();if(s&&mode==='board'){save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs}if(save.pts<300){save.pts=2000;persist();renderBoard();return}if(save.pts<300+(buy-1)*EXTRA){renderBoard();return}startRun()};
 
 // ---------- input ----------
 const KM={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyE:'act',Space:'act',ShiftLeft:'sneak',ShiftRight:'sneak'};
 addEventListener('keydown',e=>{auInit();const k=KM[e.code];if(k){keys[k]=true;if(mode==='run')e.preventDefault()}if(e.repeat)return;if(e.code==='KeyL')toggleLamp();if(e.code==='KeyC')keys.close=true;if(e.code==='KeyM')$('mute').onclick();if(e.code==='KeyQ')dropBag()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=false});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;const sb=document.querySelector('#touch [data-k=sneak]');if(sb)sb.style.borderColor=''});
+// a hidden tab stops the frame loop, but the bell does not wait: on return the game clock catches up
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();for(const k in keys)keys[k]=false}else if(hidAt){const el=(Date.now()-hidAt)/1000;hidAt=0;if(el>.5){T+=el;if(!useLive())blockT+=el}}});
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
  const on=e=>{e.preventDefault();auInit();if(k==='drop'){dropBag();return}if(k==='lampT'){toggleLamp();return}if(k==='sneak'){keys.sneak=!keys.sneak;b.style.borderColor=keys.sneak?'#e3a845':'';return}keys[k]=true};
  const off=e=>{e.preventDefault();if(k!=='lampT'&&k!=='sneak')keys[k]=false};
  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)}
 
 // ---------- helpers ----------
-let promptTxt='',promptT=0;
-function say(t,d){if(TOUCH)t=t.replace(/\bE\b/g,'USE').replace(/\bL\b/g,'LAMP').replace(/\bQ\b/g,'DROP');promptTxt=t;promptT=d||.15}
+let promptTxt='',promptT=0,lastSay=-1,beatT=-9,wasLive=false;
+function say(t,d){if(TOUCH)t=t.replace(/\bE\b/g,'USE').replace(/\bL\b/g,'LAMP').replace(/\bQ\b/g,'DROP');promptTxt=t;promptT=d||.15;lastSay=T}
 function noise(lvl,x,r){for(const g of guards){if(g.lvl!==lvl||g.st==='suspect'||g.st==='chase')continue;if(Math.abs(g.x-x)<r){g.st='investigate';g.tx=clamp(x,g.mn-80,g.mx+80);g.bub=1.4}}}
 function float(x,y,t,c){texts.push({x,y,t,c:c||'#c8ced6',l:2.2})}
 function inAlcove(x){return AX.some(a=>Math.abs(a-x)<30)}
@@ -462,7 +468,9 @@ function sf(){return 1-.45*Math.min(1,P.kg/CAP)}
 
 // ---------- update ----------
 function update(dt){
- T+=dt;blockT+=dt;if(useLive()&&live.t0&&sealing<=0)blockT=Math.max(0,(Date.now()-live.t0)/1000);
+ T+=dt;blockT+=dt;if(mode==='run'&&T-beatT>2){beatT=T;try{localStorage.setItem('vaulthours.run',Date.now())}catch(e){}}
+ {const ul=useLive();if(wasLive&&!ul)scheduleBell();wasLive=ul}   // the live feed has been gone too long: start a fresh simulated bell, not a stale one
+ if(useLive()&&live.t0&&sealing<=0)blockT=Math.max(0,(Date.now()-live.t0)/1000);
  loadSamples();
  if(AU.pick&&(mode!=='run'||!P||T-(P.pickT||0)>.15)){AU.pick.stop();AU.pick=null}
  if(mode==='run'&&P){loadRadio();radioT-=dt;if(radioT<=0){radioT=R(16,34);let best=null,bd=1300;for(const g of guards){if(g.lvl!==P.lvl||g.st!=='patrol')continue;const d=Math.abs(g.x-P.x);if(d<bd){bd=d;best=g}}
@@ -510,7 +518,7 @@ function updGuard(g,dt){
  else if(g.st==='talk'){g.tm-=dt;if(g.tm<=0){g.st='patrol';g.meetK=R(25,40)}}
  else if(g.st==='suspect'){g.tm-=dt}
  else if(g.st==='chase'){if(P){const tx=(P.lvl===g.lvl&&P.st!=='climb')?P.x:(g.last||g.x);const d=tx-g.x;if(Math.abs(d)>4){g.dir=Math.sign(d);g.x+=g.dir*g.sp*1.75*dt}}}
- {const e=(g.st==='chase'||g.st==='investigate'||g.st==='search'||g.st==='return')?GEND:260;g.x=clamp(g.x,e,WW-e)}   // on a chase he follows right up to the stair door, so no strip of floor is out of his reach
+ {const e=(g.st==='chase'||g.st==='investigate'||g.st==='search'||g.st==='return'||g.st==='suspect')?GEND:260;g.x=clamp(g.x,e,WW-e)}   // on a chase he follows right up to the stair door, so no strip of floor is out of his reach
  g.meetK=Math.max(0,(g.meetK||0)-dt);
  if((g.st==='patrol'||g.st==='pause')&&!g.meetK){for(const o of guards){if(o===g||o.lvl!==g.lvl||o.meetK||(o.st!=='patrol'&&o.st!=='pause'))continue;if(Math.abs(o.x-g.x)<46){const tt=R(4,7);for(const q of [g,o]){q.st='talk';q.tm=tt;q.meetK=1}g.dir=Math.sign(o.x-g.x)||1;o.dir=-g.dir;
    if(mode==='run'&&P&&P.lvl===g.lvl&&Math.abs(P.x-g.x)<1100){const v=clamp(1-Math.abs(P.x-g.x)/1100,.15,1);if(Math.random()<.5)radio(v);play('murmur',.8*v,{lp:900+4000*v})||murmur(tt,v)}break}}}
@@ -562,7 +570,7 @@ function updPlayer(dt){
   else if(L||Rt)say('Climb to a floor first',.3);
   if(save.runs<2&&atBot&&hintStage===0)say(TOUCH?'◀ ▶ to step off the ladder':'A / D to step off the ladder',.3);
  }else{
-  const f=floorY(P.lvl);P.y=f;if(P.lvl+1>P.deep){P.deep=P.lvl+1;if(save.pending){save.pending.d=P.deep;persist()}}
+  const f=floorY(P.lvl);P.y=f;P.down=true;if(P.lvl+1>P.deep){P.deep=P.lvl+1;if(save.pending){save.pending.d=P.deep;persist()}}
   const upX=segX(P.lvl),dnX=P.lvl<LV-1?segX(P.lvl+1):null,gt=dnX!==null?gates[P.lvl+1]:null;
   if(U&&!A&&Math.abs(P.x-upX)<90){if(doorClose>.75){say('The fire door is shut',.4)}else{P.st='climb';P.seg=P.lvl;P.x=upX;P.crouch=false;return}}
   if(D&&!A&&dnX!==null&&Math.abs(P.x-dnX)<90){if(!gt.open)say(`Gate to level ${P.lvl+2} is locked · hold E to pick it`,.3);else{P.st='climb';P.seg=P.lvl+1;P.x=dnX;P.y=floorY(P.lvl);P.crouch=false;return}}
@@ -604,7 +612,7 @@ function updPlayer(dt){
    P.stepK-=dt*sp/38;if(P.stepK<=0){P.stepK=1;sfx.step(S);if(!S)noise(P.lvl,P.x,P.kg>12?180:120)}
   }
   if(!mv&&!act&&!v&&inAlcove(P.x)&&!P.crouch&&save.runs<3)say(TOUCH?'▼ to hide in the dark':'S to hide in the dark',.2);
-  if(!v&&!inAlcove(P.x)&&P.lvl>=0&&save.runs<2&&hintStage<2&&!mv)say(TOUCH?'Find a vault door · L toggles your lamp':'Find a vault door · L toggles your lamp',.2);
+  if(!v&&!inAlcove(P.x)&&P.lvl>=0&&save.runs<2&&hintStage<2&&!mv&&lastSay!==T)say(TOUCH?'Find a vault door · L toggles your lamp':'Find a vault door · L toggles your lamp',.2);
  }
  P.knockK=Math.max(0,(P.knockK||0)-dt);
  // bay nine ambient knocks
