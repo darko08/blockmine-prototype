@@ -108,9 +108,8 @@ body.touch.boardOn #mute{top:auto;bottom:10px;right:auto;left:10px}
 <section id="board" class="screen" hidden>
  <div class="panel">
   <h2>SHIFT BOARD</h2>
-  <div class="row" style="display:block">Canton activity <small style="color:var(--dim)">(simulated)</small><span class="big" id="bAct">BUSY AFTERNOON</span><small style="display:block;color:var(--dim);font-size:15px">How busy the network is this block. Busier means fuller vaults and more guards.</small></div>
-    <div class="row">Guards on duty <b id="bGuards">8</b></div>
-  <div class="row">Guard routes set by block <b id="bHash" style="font-size:18px">…</b></div>
+  <div hidden><span id="bAct"></span><b id="bGuards"></b></div>
+  <div class="row">Block <b id="bHash" style="font-size:18px">…</b></div>
   <div class="row">Block open <b id="bBlk">0:00</b></div>
   <div class="row" style="display:block;font-size:15px;color:var(--dim)" id="bFeed">Connecting to the Bitcoin network…</div>
   <div class="row" style="display:block">Vaults right now <b id="bNow" style="float:right">40%</b><small style="display:block;color:var(--dim);font-size:15px">They start at 40% after every bell and are full 2 minutes later. Go down early and you find them half empty.</small></div>
@@ -147,7 +146,7 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
   <li>If a guard spots you, he gives chase. He only catches you if he reaches you. Outrun him, hide where he can't see you dive in, climb away, or drop the bag with <kbd>Q</kbd> to run faster.</li>
   <li>Each vault door takes one drill charge. Extra charges you don't use are paid back when you climb out, but lost if you're caught or sealed in. Once a vault is open, press <kbd>C</kbd> at its door to shut it again. It costs seconds against the bell, but a guard who walks past an open door alerts his whole floor.</li>
   <li>When two guards meet, they stop and talk for a few seconds. Listen for it: with your lamp off, sneaking, you can slip right past them. Walk, drill or show a light and they notice.</li>
-  <li>Guard routes change with every block, built from the block itself, so nobody can learn them.</li>
+  <li>Every block is a different shift: how many guards are on, where they walk and how full the vaults run all change with the block, and the board does not tell you. You find out inside.</li>
   <li>Hide in dark alcoves with <kbd>S</kbd>. Sneaking with <kbd>Shift</kbd> is silent. Walking makes noise; drilling is loud.</li>
   <li><kbd>A</kbd> <kbd>D</kbd> move · <kbd>W</kbd> <kbd>S</kbd> ladder · hold <kbd>E</kbd> to drill and grab · <kbd>M</kbd> sound</li>
   <li>On a phone: the arrow pad moves and climbs (▼ also hides in an alcove), hold USE to pick, drill and grab, and LAMP, SNEAK, DROP and CLOSE do what they say.</li>
@@ -810,7 +809,9 @@ function draw(){
  // drips
  c.strokeStyle='rgba(160,190,220,.5)';c.lineWidth=1.2;for(const d of drips){if(!d.s){c.beginPath();c.moveTo(d.x,d.y-6);c.lineTo(d.x,d.y);c.stroke()}else{c.beginPath();c.ellipse(d.x,d.f+2,(0.4-d.s)*40,(0.4-d.s)*4,0,0,Math.PI*2);c.stroke()}}
  c.fillStyle='rgba(230,225,210,.32)';for(const m of motes){const mx=m.x+Math.sin(T*.3+m.p)*20,my=m.y+Math.sin(T*.2+m.p*2)*14;if(vis(mx,my,4))c.fillRect(mx,my,1.3,1.3)}
- for(const g of guards)if(vis(g.x,floorY(g.lvl),120))drawGuard(c,g);
+ // guards are shown only once you are inside: the board and the title must not give away where they are or how they walk
+ const showG=mode==='run'||mode==='result';
+ if(showG)for(const g of guards)if(vis(g.x,floorY(g.lvl),120))drawGuard(c,g);
   const hcy=(mode==='run'&&P&&P.st==='lift')?P.y:floorY(LV-1),hsee=vis(LIFTX,hcy,400);
   if(hsee){c.strokeStyle='#474e57';c.lineWidth=2;c.beginPath();c.moveTo(LIFTX,GROUND-62);c.lineTo(LIFTX,hcy-94);c.stroke();c.fillStyle='#12161a';c.fillRect(LIFTX-22,hcy-94,44,94);c.fillStyle='#2f363e';c.fillRect(LIFTX-24,hcy-4,48,5);c.fillRect(LIFTX-24,hcy-97,48,5)}
   if(mode==='run'&&P){drawRunner(c,P.x,P.y,P);
@@ -832,7 +833,7 @@ function draw(){
  hole(80,floorY(LV-1)-70,130,.5);
  if(mode==='run'&&P&&P.st==='lift')hole(LIFTX+6,P.y-50,150,.8);   // a lamp on the cage, so the ride can be seen   // a work light at the hoist, so it can be found
  for(const v of vaults){if(v.oa>.02)hole(v.x,floorY(v.lvl)-90,210,.85*v.oa);if(v.nine)hole(v.x,floorY(v.lvl)-180,40,.4)}
- for(const g of guards){const [ox,oy]=torch(g);cone(ox,oy,g.ang,360,.3,.92,g.dir);hole(g.x,floorY(g.lvl)-40,46,.35)}
+ if(showG)for(const g of guards){const [ox,oy]=torch(g);cone(ox,oy,g.ang,360,.3,.92,g.dir);hole(g.x,floorY(g.lvl)-40,46,.35)}
  if(mode==='run'&&P){const hy=P.y-(P.st==='climb'?74:P.crouch?40:P.drilling?52:78);if(P.lamp){cone(P.x+(ART.run?11:8)*P.face,hy+(rigOk('run')&&P.st==='walk'&&!P.crouch?-4:0),.12,340,.36,.95,P.face);hole(P.x,P.y-40,150,.8)}else hole(P.x,P.y-40,58,.5)}
  for(const sp of sparks)hole(sp.x,sp.y,40,.5);
  if(sealing>0){const b=.5+.5*Math.sin(T*9);for(let i=0;i<LV;i++)for(let x=300;x<WW-200;x+=520)hole(x,ceilY(i)+40,240,.5*b)}
@@ -843,7 +844,7 @@ function draw(){
  for(const l of lamps){const w=l.warm>.4;glow(l.x,ceilY(l.lvl)+34,70,w?`rgba(255,170,80,${.22*l.on})`:`rgba(150,180,230,${.18*l.on})`);glow(l.x,ceilY(l.lvl)+130,210,w?`rgba(255,150,60,${.07*l.on})`:`rgba(110,140,190,${.05*l.on})`);if(vis(l.x,floorY(l.lvl),140)){const fy=floorY(l.lvl)+5;const fg=c.createRadialGradient(l.x,fy,0,l.x,fy,130);fg.addColorStop(0,w?`rgba(255,170,90,${.16*l.on})`:`rgba(160,190,240,${.13*l.on})`);fg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=fg;c.save();c.translate(l.x,fy);c.scale(1,.08);c.translate(-l.x,-fy);c.fillRect(l.x-130,fy-130,260,260);c.restore()}}
  for(let i=0;i<LV;i++)glow(doorX(i),ceilY(i)+26,40,'rgba(255,40,30,.35)');
  for(const v of vaults)if(v.oa>.02)glow(v.x,floorY(v.lvl)-80,200,`rgba(255,170,60,${(.22*v.oa).toFixed(3)})`);
- for(const g of guards){const [ox,oy]=torch(g);if(!vis(ox,oy,360))continue;const gr=c.createRadialGradient(ox,oy,0,ox,oy,340);const red=g.sus>.4;gr.addColorStop(0,red?'rgba(255,120,90,.2)':'rgba(255,245,215,.16)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.beginPath();c.moveTo(ox,oy);const b=g.dir>0?g.ang:Math.PI-g.ang;c.arc(ox,oy,340,b-.28,b+.28);c.closePath();c.fill();glow(ox,oy,10,'rgba(255,250,230,.9)')}
+ if(showG)for(const g of guards){const [ox,oy]=torch(g);if(!vis(ox,oy,360))continue;const gr=c.createRadialGradient(ox,oy,0,ox,oy,340);const red=g.sus>.4;gr.addColorStop(0,red?'rgba(255,120,90,.2)':'rgba(255,245,215,.16)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.beginPath();c.moveTo(ox,oy);const b=g.dir>0?g.ang:Math.PI-g.ang;c.arc(ox,oy,340,b-.28,b+.28);c.closePath();c.fill();glow(ox,oy,10,'rgba(255,250,230,.9)')}
  if(mode==='run'&&P&&P.lamp){const hy=P.y-(P.st==='climb'?74:P.crouch?40:P.drilling?52:78);glow(P.x+8*P.face,hy,8,'rgba(255,250,230,.9)');const gr=c.createRadialGradient(P.x,hy,0,P.x,hy,280);gr.addColorStop(0,'rgba(255,240,210,.1)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.beginPath();c.moveTo(P.x,hy);const b=P.face>0?.12:Math.PI-.12;c.arc(P.x,hy,280,b-.32,b+.32);c.closePath();c.fill()}
  for(const sp of sparks){c.fillStyle=`rgba(255,${150+Math.random()*90|0},60,${Math.min(1,sp.l*2)})`;c.fillRect(sp.x,sp.y,2.4,2.4);glow(sp.x,sp.y,10,'rgba(255,140,40,.25)')}
  if(sealing>0){const b=.5+.5*Math.sin(T*9);for(let i=0;i<LV;i++)for(let x=300;x<WW-200;x+=520){glow(x,ceilY(i)+40,220,`rgba(255,140,20,${.22*b})`);c.fillStyle=`rgba(255,170,40,${.6+.4*b})`;c.fillRect(x-5,ceilY(i)+30,10,8)}}
