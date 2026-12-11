@@ -207,7 +207,8 @@ let save={pts:2000,ledger:[],mode:'B',runs:0,v2:true};
 // a save that was edited by hand or written by an older build must never stop the page
 function cleanSave(s){
  if(!s||typeof s!=='object'||typeof s.pts!=='number'||!isFinite(s.pts))return null;
- const o={pts:Math.max(0,Math.round(s.pts)),mode:s.mode==='P'?'P':'B',runs:Number.isFinite(s.runs)?Math.max(0,s.runs|0):0,v2:true,seed:typeof s.seed==='string'&&/^[0-9a-f]{16,}$/.test(s.seed)?s.seed:null};
+ const o={pts:Math.max(0,Math.round(s.pts)),mode:s.mode==='P'?'P':'B',runs:Number.isFinite(s.runs)?Math.max(0,s.runs|0):0,v2:true,seed:typeof s.seed==='string'&&/^[0-9a-f]{16,}$/.test(s.seed)?s.seed:null,salt:typeof s.salt==='string'&&/^[0-9a-f]{16}$/.test(s.salt)?s.salt:null};
+ if(s.seen&&typeof s.seen.h==='string'&&Number.isFinite(s.seen.t))o.seen={h:s.seen.h,t:s.seen.t};
  o.ledger=(Array.isArray(s.ledger)?s.ledger:[]).filter(l=>l&&typeof l==='object'&&Number.isFinite(l.n)&&Number.isFinite(l.d)).slice(0,6).map(l=>({d:l.d|0,n:Math.round(l.n),k:String(l.k||'')}));
  o.lootL=(Array.isArray(s.lootL)?s.lootL:[]).filter(l=>l&&typeof l==='object'&&typeof l.h==='string'&&l.m&&typeof l.m==='object').slice(0,4).map(l=>{const m={};for(const k in l.m){const n=l.m[k];if(/^\d+$/.test(k)&&Number.isFinite(n))m[k]=clamp(n|0,0,4)}return{h:l.h,m}});
  if(s.pending&&Number.isFinite(s.pending.c))o.pending={c:Math.round(s.pending.c),d:Number.isFinite(s.pending.d)?s.pending.d|0:1};
@@ -215,7 +216,12 @@ function cleanSave(s){
  return o}
 function readSave(){try{return cleanSave(JSON.parse(localStorage.getItem('vaulthours.v1')||'null'))}catch(e){return null}}
 {const s=readSave();if(s)save=s}
+// the board shows the tail of the block hash, and the hash is public, so the shift must not be computable from it alone:
+// each save mixes in its own secret. (A server secret replaces this when there is a server.)
+if(!save.salt)save.salt=Array.from({length:16},()=>'0123456789abcdef'[Math.random()*16|0]).join('');
+function shiftSeed(hash){let h=0x811c9dc5;const t=hash+'|'+save.salt;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)}h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;return('0000000'+(h>>>0).toString(16)).slice(-8)}
 const persist=()=>{try{const o=Object.assign({},save);delete o.looted;localStorage.setItem('vaulthours.v1',JSON.stringify(o))}catch(e){}};
+persist();   // so a second tab opened now reads the same secret
 // a run that was left by closing or reloading the page: the cost is gone, so say so in the ledger
 if(save.pending){save.ledger.unshift({d:Math.max(1,save.pending.d),n:-save.pending.c,k:'left'});save.ledger=save.ledger.slice(0,6);delete save.pending;persist()}
 
@@ -351,7 +357,8 @@ const live={status:'off',height:null,hash:null,ws:null,last:0,t0:0,retry:8000};
 function useLive(){return save.mode==='B'&&live.status==='live'}
 function liveBlock(b,initial){if(!b||!b.id||(live.height!==null&&b.height<=live.height))return;live.height=b.height;live.hash=b.id;
  // t0 = when this block opened on the real clock: its arrival time when we saw it arrive, its own timestamp when we joined late
- live.t0=initial?Math.min(Date.now(),b.timestamp*1000):Date.now();
+ // a block we watched arrive keeps that arrival time across a reload, so reloading cannot skip the half-empty first minutes
+ if(initial){live.t0=(save.seen&&save.seen.h===b.id)?save.seen.t:Math.min(Date.now(),b.timestamp*1000)}else{live.t0=Date.now();save.seen={h:b.id,t:live.t0};persist()}
  if(save.mode!=='B'){if(mode==='board')renderBoard();return}   // Fast practice keeps its own simulated bell
  if(initial){blockT=Math.max(0,(Date.now()-live.t0)/1000);if(mode==='board'){newShift();renderBoard()}}else ringBell()}
 async function startLive(){live.status='connecting';try{const r=await fetch('https://mempool.space/api/blocks',{cache:'no-store'});if(!r.ok)throw 0;const l=(await r.json()).sort((a,b)=>b.height-a.height);liveBlock(l[0],live.height===null);
@@ -368,7 +375,7 @@ let RS=Math.random;
 function seeded(h){let a=parseInt(h.slice(-8),16)>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function newShift(){
  if(!useLive()&&!live.seed){live.seed=save.seed||('0000000000000000000'+Array.from({length:45},()=>'0123456789abcdef'[Math.random()*16|0]).join(''));save.seed=live.seed;persist()}const hash=useLive()?live.hash:live.seed;
- RS=seeded(hash);
+ RS=seeded(shiftSeed(hash));
  const r0=RS(),a=ACTS[r0<.3?0:r0<.72?1:2];
  shift={act:a,fill:Math.round(R(a.f[0],a.f[1]))};
  vaults=[];for(let i=0;i<LV;i++)VX.forEach((x,k)=>{const nine=(i===LV-1&&k===2);vaults.push({lvl:i,x,nine,base:BASE[i]*a.m*(.8+RS()*.45),left:4,drill:0,charged:false,open:false,oa:0,dig:(Math.random()*1e6|0)})});
@@ -428,7 +435,7 @@ $('mP').onclick=()=>setMode('P');
 $('mB').onclick=()=>setMode('B');
 $('bHelp').onclick=()=>show('help');
 // another tab of the game changed the save: take its points and ledger so the two never overwrite each other
-addEventListener('storage',e=>{if(e.key!=='vaulthours.v1')return;const s=readSave();if(!s)return;const keep=save.mode,pend=save.pending;save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.lootL=s.lootL;if(save.looted){const h=save.looted.h;let lt=save.lootL.find(l=>l.h===h);if(!lt){lt={h,m:save.looted.m};save.lootL.unshift(lt)}else Object.assign(lt.m,save.looted.m);save.looted=lt}save.mode=keep;if(pend&&mode==='run')save.pending=pend;else delete save.pending;if(mode==='board'){newShift();renderBoard()}});
+addEventListener('storage',e=>{if(e.key!=='vaulthours.v1')return;const s=readSave();if(!s)return;const keep=save.mode,pend=save.pending;if(s.salt)save.salt=s.salt;if(s.seen)save.seen=s.seen;save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.lootL=s.lootL;if(save.looted){const h=save.looted.h;let lt=save.lootL.find(l=>l.h===h);if(!lt){lt={h,m:save.looted.m};save.lootL.unshift(lt)}else Object.assign(lt.m,save.looted.m);save.looted=lt}save.mode=keep;if(pend&&mode==='run')save.pending=pend;else delete save.pending;if(mode==='board'){newShift();renderBoard()}});
 $('bGo').onclick=()=>{auInit();const s=readSave();if(s&&mode==='board'){save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs}if(save.pts<300){save.pts=2000;persist();renderBoard();return}if(save.pts<300+(buy-1)*EXTRA){renderBoard();return}startRun()};
 
 // ---------- input ----------
