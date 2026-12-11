@@ -57,6 +57,8 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
   - Save: hand-edited or old save data can no longer stop the page; two tabs follow each other's points; a run left by reloading shows in the ledger as LEFT.
   - Small: key repeat on L, "101%", the full-bag prompt, a favicon, and a slow machine no longer slows the game clock.
 
+- Vault Hours, freight hoist on the bottom floor (Dec 11): floor 10 returned 15-29 per 100 because the climb back made the round trip about 22 minutes. A hoist at the far end of floor 10 (from the stairs) now rides straight to the street in 50 s after a 4 s start; it stops at no other floor and the bell stops it. Re-scoring the 66 real floor-10 runs in `sim/playtest_dec11/` (`lift10.py`; way down and door time as played, climb replaced by a 30-90 s walk plus the ride): 74 per 100 on the old door value, 94 for a player 20% faster, 113 for one 35% faster, so the floor-10 base went from 1130 to 960 (63 / 80 / 96). A hoist on every floor was rejected: it made floors 6 and deeper profitable for a fast player (`lift_sim.py`). Not yet measured in the real build.
+
 - Vault Hours, round-2 fixes (Dec 11), from a retest of the build above (all ten earlier fixes held):
   - A bag could be lost at the top of the shaft on a slow device, and a looted run refunded as "never went down": standing on any floor now counts as having gone down.
   - Live mode dropped the feed every minute because the socket is silent between blocks. Silence is now checked by asking for the newest block; a short reconnect (3 minutes) keeps the shift and the bell on the last real block.
