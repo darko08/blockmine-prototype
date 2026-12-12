@@ -85,7 +85,7 @@ body.touch.boardOn #mute{top:auto;bottom:10px;right:auto;left:10px}
  <h1>VAULT HOURS</h1>
  <p>Every promise of money in the city passes through the Clearing, ten floors of vaults under the streets. For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.</p>
  <div class="btns"><button class="btn go" id="bStart">START SHIFT</button><button class="btn" id="bHow">HOW IT WORKS</button></div>
- <div class="note">Free to play on points. No real money. The bell is the next real Bitcoin block.</div><div id="rot">Turn your phone sideways for a bigger view.</div>
+ <div class="note">Free to play on points. No real money. The bell is the next real Bitcoin block.</div><div class="note bld" style="opacity:.75;margin-top:6px"></div><div id="rot">Turn your phone sideways for a bigger view.</div>
 </section>
 
 <style>
@@ -119,6 +119,7 @@ body.touch.boardOn #mute{top:auto;bottom:10px;right:auto;left:10px}
   <div class="row">Your points <b id="bPts">2000</b></div>
   <div class="gobar"><button class="btn go" id="bGo">GO DOWN</button></div>
   <ul id="ledger"></ul>
+  <div class="note bld" style="opacity:.75;margin-top:10px"></div>
   <div class="note" id="bNote">The bell is a real Bitcoin block: about 10 minutes on average, and nobody can predict it. Fast practice averages 2½ minutes, for learning the controls. Each extra charge costs 250 and comes back if you don’t use it. <button id="bHelp" style="background:none;border:0;padding:0;color:#e3a845;font:inherit;text-decoration:underline;cursor:pointer">How it works</button></div>
  </div>
 </section>
@@ -200,7 +201,9 @@ const R=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)
 const expRand=m=>-Math.log(1-Math.random())*m;
 const LIFTX=28, RIDE=50, HOIST=4;   // freight hoist: bottom floor only, far end from the stairs; seconds to the street, seconds to start it
 const LEND=l=>l===LV-1?96:160;   // left end of a floor that guards can see into and reach: the stair door, except on the bottom floor, where the hoist end is open
-const GEND=176;   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
+const GEND=176;
+// shown on the title and on the board, so anyone can tell which build they are playing. Change it with every release.
+const BUILD='Build 12 Dec 2026 · hoist, hidden board';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const mix=(c1,c2,t)=>{const a=parseInt(c1.slice(1),16),b=parseInt(c2.slice(1),16);const r=Math.round(lerp(a>>16,b>>16,t)),g=Math.round(lerp(a>>8&255,b>>8&255,t)),bl=Math.round(lerp(a&255,b&255,t));return `rgb(${r},${g},${bl})`};
@@ -450,6 +453,7 @@ function setMode(m){if(save.mode===m)return;save.mode=m;persist();scheduleBell()
 $('mP').onclick=()=>setMode('P');
 $('mB').onclick=()=>setMode('B');
 $('bHelp').onclick=()=>show('help');
+document.querySelectorAll('.bld').forEach(e=>e.textContent=BUILD);
 // another tab of the game changed the save: take its points and ledger so the two never overwrite each other
 addEventListener('storage',e=>{if(e.key!=='vaulthours.v1')return;const s=readSave();if(!s)return;const keep=save.mode,pend=save.pending;if(s.salt)save.salt=s.salt;if(s.seen)save.seen=s.seen;save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.lootL=s.lootL;if(save.looted){const h=save.looted.h;let lt=save.lootL.find(l=>l.h===h);if(!lt){lt={h,m:save.looted.m};save.lootL.unshift(lt)}else for(const k in save.looted.m)lt.m[k]=Math.min(lt.m[k]===undefined?4:lt.m[k],save.looted.m[k]);save.looted=lt;
   if(mode==='run')vaults.forEach((v,j)=>{const l=lt.m[j];if(l!==undefined&&l<v.left){v.left=l;v.broken=true;v.charged=true;v.drill=1}})}save.mode=keep;if(pend&&mode==='run')save.pending=pend;else if(s.pending)save.pending=s.pending;else delete save.pending;if(mode==='board'){newShift();renderBoard()}});
