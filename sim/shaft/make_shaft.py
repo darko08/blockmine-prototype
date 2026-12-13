@@ -1,0 +1,75 @@
+# Builds shaft/index.html (no guards, no hoist, cash above and gold on floor 10) from vault/index.html.
+# Every replacement is asserted, so a change in the guard version that breaks one is noticed here.
+import re,sys,json,os
+ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+s=open(ROOT+'/vault/index.html',encoding='utf-8').read()
+BASE=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/base.json'))
+def rep(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a[:70],s.count(a)); s=s.replace(a,b)
+# ---- head, assets, save keys
+rep('A stealth heist under the city. Crack vaults','A heist under the city with no guards, only the bell. Crack vaults')
+rep('blockmine-prototype/vault/">','blockmine-prototype/shaft/">')
+rep("You sneak down a ladder into vaults under a city, drill vault doors, grab gold and climb out before an unpredictable bell seals the doors, while guards with flashlights patrol.","You climb down a ladder into vaults under a city, drill vault doors, grab cash and gold and climb out before an unpredictable bell seals the doors. No guards.")
+rep("im.src='art/'","im.src='../vault/art/'")
+rep("fetch('snd/'","fetch('../vault/snd/'");rep("fetch('snd/radio'","fetch('../vault/snd/radio'")
+rep('vaulthours.v1','vaulthours.shaft.v1',3); rep('vaulthours.run','vaulthours.shaft.run',3)
+rep("const BUILD='Build 13 Dec 2026 c'","const BUILD='Shaft build 13 Dec 2026 · no guards'")
+# ---- page text
+rep("For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.","The night guards were let go in the same cuts as the clerks, so nobody walks the floors now. The building guards itself: when the bell rings, the doors seal on whoever is still down there.")
+rep('#doorBtn[hidden]{display:none}','#doorBtn[hidden]{display:none}#lampBtn,#doorBtn{display:none!important}')
+rep('<button data-k="close">CLOSE</button><button data-k="drop">DROP</button><button data-k="sneak" style="font-size:13px">SNEAK</button><button data-k="lampT" style="font-size:14px">LAMP</button>','<button data-k="drop">DROP</button>')
+rep('Each extra charge costs 250 and comes back','Each extra charge costs 300 and comes back')
+a=s.index('<h3>THE RUN</h3>'); b=s.index('<div class="note" style="margin-bottom:16px">')
+s=s[:a]+'''<h3>THE RUN</h3>
+ <ul>
+  <li>Climb down from the street, drill a vault, fill your bag and get back out. A run costs 300 points for each drill charge you take. Charges you don't use are paid back when you get out, except the first.</li>
+  <li>Each vault door takes one drill charge. Floors 1 to 9 hold cash, 4 bundles a door. Deeper floors hold more, but the way back is longer.</li>
+  <li>Floor 10 holds gold: 4 bars a door, worth far more than any cash, and 7.5 kg each. Four bars fill the bag and you climb at about half speed. Walk away from the door to stop taking bars.</li>
+  <li>The number over a door is what that vault holds right now. You can read it standing at the door. A <b>~</b> in front means the vault is still filling.</li>
+ </ul>
+ <h3>THE BELL</h3>
+ <ul>
+  <li>There are no guards. The Clearing let them go, and the building guards itself with the bell.</li>
+  <li>The bell is the next real Bitcoin block: about 10 minutes on average, and nobody can predict it. When it rings you have 3 seconds. Anyone on the street ladder gets out. Anyone deeper is sealed in and loses the bag and the run cost.</li>
+  <li>After every bell the vaults drop to 40% and fill up over the next 2 minutes. The board and the top right of the screen show how full they are.</li>
+  <li>There is no pause. If you close or reload the page during a run, the run cost is lost.</li>
+ </ul>
+ <h3>GETTING AROUND</h3>
+ <ul>
+  <li>There are 10 floors and one way in and out. The ladder down is at the far end of each floor, behind a locked gate: hold <kbd>E</kbd> to pick it.</li>
+  <li>A heavy bag slows you down, on the ladders too. Hold <kbd>Q</kbd> for a second to drop it.</li>
+ </ul>
+ <h3>CONTROLS</h3>
+ <ul>
+  <li class="kb"><kbd>A</kbd> <kbd>D</kbd> move · <kbd>W</kbd> <kbd>S</kbd> ladder · hold <kbd>E</kbd> to pick, drill and grab · hold <kbd>Q</kbd> to drop the bag · <kbd>M</kbd> sound</li>
+  <li class="tc2">The arrow pad moves and climbs. Hold USE to pick, drill and grab, and hold DROP to drop the bag. Where the rules name a key, use the button with that job: E is USE, Q is DROP.</li>
+ </ul>
+ '''+s[b:]
+# ---- rules of the game
+rep('CAP=30, EXTRA=250;','CAP=30, EXTRA=300;')
+rep('AX=[300,655,790,1195,1330,1735,1870,2275,2410,2800,2900];','AX=[];')
+rep('const BASE=[265,295,345,390,445,525,625,725,875,960],','const BASE=%s,'%json.dumps(BASE).replace(' ',''))
+rep("{n:'QUIET NIGHT',m:.82,d:.62,g:0,f:[62,78]},{n:'BUSY AFTERNOON',m:.95,d:.76,g:1,f:[80,93]}","{n:'QUIET NIGHT',m:1,d:1,g:0,f:[62,78]},{n:'BUSY AFTERNOON',m:1,d:1,g:1,f:[80,93]}")
+rep('(.8+RS()*.45)','(.94+RS()*.12)')
+rep('return a.g===0?Math.max(1,g-1):a.g===1?g:g+1});','return 0});')
+rep("ph:0,lamp:false,crouch:false","ph:0,lamp:true,crouch:false")
+rep("function toggleLamp(){if(mode!=='run'||!P)return;","function toggleLamp(){return;")
+rep(",KeyQ:'drop',ShiftLeft:'sneak',ShiftRight:'sneak'}",",KeyQ:'drop'}")
+rep("(TOUCH?'▼ to climb down · your headlamp is off (L)':'W / S to climb down · headlamp is off, L turns it on')","(TOUCH?'▼ to climb down':'W / S to climb down')")
+rep("say(TOUCH?'Find a vault door · L toggles your lamp':'Find a vault door · L toggles your lamp',.2)","say('Find a vault door',.2)")
+rep("if(P.lvl===LV-1&&P.x<CORR0+56&&!v){","if(false){")
+rep("&&!(P.lvl===LV-1&&P.x<CORR0+56))say('Nothing to drill here',.2)",")say('Nothing to drill here',.2)")
+rep("{const x0=4,w=48,y0=GROUND-70","if(0){const x0=4,w=48,y0=GROUND-70")
+rep("hsee=vis(LIFTX,hcy,400)","hsee=false")
+rep("const wg=+(1.4+P.lvl*.6).toFixed(1);","const gold=P.lvl===LV-1,wg=gold?7.5:+(.5+P.lvl*.25).toFixed(2);")
+rep("P.prog=[P.grab,'BAR '+(5-v.left)+'/4']","P.prog=[P.grab,(gold?'BAR ':'BUNDLE ')+(5-v.left)+'/4']")
+rep("say(`Vault empty · ${TOUCH?'CLOSE':'C'} to shut the door`,2)","say('Vault empty',2)")
+rep("say(`Bag is full · climb out, or Q to drop it · ${TOUCH?'hold CLOSE':'C'} shuts the door`,.2)","say('Bag is full · climb out, or Q to drop it',.2)")
+rep("say(`Press E to take all ${v.left} bars · ${fillNow()<1?'~':''}${(Math.round(vv(v)/4)*v.left).toLocaleString()} total · ${TOUCH?'hold CLOSE':'press C'} to shut the door`,.2)","say(gold?`Press E to take gold · ${v.left} bars, ${fillNow()<1?'~':''}${Math.round(vv(v)/4).toLocaleString()} and 7.5 kg each · walk away to stop`:`Press E to take all ${v.left} bundles · ${fillNow()<1?'~':''}${(Math.round(vv(v)/4)*v.left).toLocaleString()} total`,.2)")
+rep("say(`Empty · ${TOUCH?'hold CLOSE':'press C'} to shut the door so guards don’t notice`,.2)","say('Empty',.2)")
+rep("say('Open! Press E to take the gold',2.5)","say(P.lvl===LV-1?'Open! Press E to take the gold':'Open! Press E to take the cash',2.5)")
+# cash floors: the painted gold inside the vault is tinted to banknote green
+rep("if(!v.left){c.fillStyle='rgba(28,24,18,.9)'","if(v.lvl<LV-1&&v.left){c.fillStyle='rgba(40,120,70,.5)';c.fillRect(x-88,cy-90,176,178)}if(!v.left){c.fillStyle='rgba(28,24,18,.9)'")
+open(ROOT+'/shaft/index.html','w',encoding='utf-8').write(s)
+print('ok',len(s))

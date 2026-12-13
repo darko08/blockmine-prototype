@@ -93,6 +93,18 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
 
 - End-to-end test `tests/vault_e2e.py` (Playwright, runs against the live page in Fast practice mode): out with loot and refund of an unused charge, door pays its label, robbed vault stays empty next run and after reload, caught loses exactly the fee, bell seals a deep runner, 3 s grace on the last ladder, a new bell refills robbed vaults, a broke player can't start, hiding in an alcove works. It found one bug, fixed: in Fast practice mode the shift stayed tied to the live Bitcoin block, so practice bells didn't refill robbed vaults or change guard routes; practice now uses its own seed that changes at every practice bell.
 
+## Vault Hours, shaft version (`/shaft/`)
+
+The same game with no guards and no hoist, built to play like the mine: the bell is the only thing that can stop a run. Story: the Clearing let its night guards go in the same cuts that took Marek, and the building guards itself with the bell. It has its own save, so it does not touch the guard version.
+
+- `shaft/index.html` is generated from `vault/index.html` by `sim/shaft/make_shaft.py` (every replacement is asserted). Art and sound are read from `vault/`.
+- Removed: guards, hoist, sneaking, hiding, alcoves, the lamp switch (the lamp is always on), closing doors.
+- Floors 1 to 9 hold cash (0.5 to 2.5 kg a bundle). Floor 10 holds gold: 7.5 kg a bar, four bars fill the bag and the climb is at about half speed. The player chooses how many bars to take by walking away.
+- Every drill charge costs 300 (the extra ones were 250). All shifts pay the same, and door values vary by 6% either way.
+- Door values (`sim/shaft/base.json`): 252, 273, 296, 321, 348, 379, 412, 450, 491, 648. Each is set from the fastest possible trip for that floor, so that the richest door, taken by a frame-perfect player with full vaults, gives back 88% on floor 1 rising to 96% on floor 9 and 98% on floor 10. Because every charge costs the same and extra doors only add time, no mix of doors and floors can do better than the best single door.
+- Measured 13 Dec 2026 with `sim/shaft/check.py` (scripted player in the real game, about 1,700 runs): one door gives back 82 to 92 per 100 staked (floor 1: 82.5, floor 5: 86.6, floor 9: 88.4, floor 10 with four bars: 91.6, with two bars: 55.8); two to four doors on one floor give 75 to 84; the best single run seen was 93.2. Against the game's own random bell, 400 runs each: floor 1 83.6, floor 3 87.6, floor 6 87.0, floor 10 87.6 (sealed in 60% of the time). Trips: 0:12 on floor 1 to 6:05 on floor 9 and 8:40 on floor 10 with a full bag of gold.
+- Not done: cash art (the vault picture is the gold one with a green tint), a phone test, and the chapter two line that places Petrik's guard shift before the cuts.
+
 ## The Pawn of Pavia (`/pavia/`)
 - The Cardano version of Vault Hours: the same engine retold in Pavia, 1560, under the Monte di Pietà. Live: https://darko08.github.io/blockmine-prototype/pavia/ . One file, `pavia/index.html`, built from `vault/index.html` with new words, art, sounds and bell.
 - Story: Giovanni Battista Cardano, the mathematician's son, robs the pledge cellars with his brother Aldo. Friars with lanterns are the guards, oak doors with padlocks are the vaults (one pick each), burial niches are the hiding places, iron grilles drop at the bell. Seventh cellar, middle door: barred from inside, someone is knocking.
