@@ -1,0 +1,63 @@
+{
+ "items": {
+  "coffee": 7500,
+  "fridge": 9000,
+  "beer": 7000,
+  "grill": 3000,
+  "wine": 1500,
+  "secondcook": 1000,
+  "waiter": 1000,
+  "headchef": 500,
+  "barista": 3000,
+  "v_snacks": 5000,
+  "v_drinks": 7000,
+  "v_coffee": 8000,
+  "v_news": 1000,
+  "v_chargers": 8500,
+  "v_souvenir": 6500,
+  "bins": 7000,
+  "toilets": 8000,
+  "benches": 10000,
+  "lighting": 13000,
+  "board": 10000,
+  "dining_car": 9000,
+  "mail_van": 18500,
+  "sleeper": 3000,
+  "doubledeck": 11500
+ },
+ "loco": {
+  "mule": 9500,
+  "standard": 36000,
+  "regional": 39000,
+  "express": 41000,
+  "flagship": 46500
+ },
+ "loco_val": {
+  "mule": [
+   36639.2125664526,
+   42218.2103951195,
+   31706.814090689706
+  ],
+  "standard": [
+   112475.70809566317,
+   162486.1131575455,
+   163199.27406570746
+  ],
+  "regional": [
+   116878.31250660357,
+   169863.41598102625,
+   176057.68782684807
+  ],
+  "express": [
+   122432.81059134997,
+   179626.32850133695,
+   186438.62420015477
+  ],
+  "flagship": [
+   134069.51776751867,
+   200989.98581236714,
+   209785.9057594339
+  ]
+ },
+ "loco_rule": "attractiveness = (seats x speed)^0.8 against two rival trains"
+}
