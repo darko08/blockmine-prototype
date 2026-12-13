@@ -10,7 +10,7 @@
 <meta property="og:url" content="https://darko08.github.io/blockmine-prototype/vault/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#06080b">
-<meta name="claude:search" content="A playable side-view stealth heist game prototype. You sneak down a service shaft into vaults under a city, drill vault doors, grab gold and climb out before an unpredictable bell seals the doors, while guards with flashlights patrol. Dark painterly cross-section look, like a stealth platformer or extraction game.">
+<meta name="claude:search" content="A playable side-view stealth heist game. You sneak down a service shaft into vaults under a city, drill vault doors, grab gold and climb out before an unpredictable bell seals the doors, while guards with flashlights patrol. Dark painterly cross-section look, like a stealth platformer or extraction game.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
 <style>
@@ -108,7 +108,6 @@ body.touch.boardOn #mute{top:auto;bottom:10px;right:auto;left:10px}
 <section id="board" class="screen" hidden>
  <div class="panel">
   <h2>SHIFT BOARD</h2>
-  <div hidden><span id="bAct"></span><b id="bGuards"></b></div>
   <div class="row">Block <b id="bHash" style="font-size:18px">…</b></div>
   <div class="row">Block open <b id="bBlk">0:00</b></div>
   <div class="row" style="display:block;font-size:15px;color:var(--dim)" id="bFeed">Connecting to the Bitcoin network…</div>
@@ -143,7 +142,7 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
   <li>The Clearing has 10 floors. The stairs switch ends every floor, and each gate down is locked: hold <kbd>E</kbd> to pick it. The deeper you go, the longer the way back: the bottom floors are only for a long block.</li>
   <li>The bottom floor has one way out the others don't: a freight hoist at the far end from the stairs. Hold <kbd>E</kbd> to start it and it rides straight to the street in 50 seconds. It stops at no other floor, the motor is loud to start, and guards can follow you right up to it. If the bell rings while you are riding, it stops for good 3 seconds later, like the doors.</li>
   <li>Deeper floors hold more gold. After every bell the vaults drop to 40% and fill up over the next 2 minutes: the shift board and the top right show how full they are. A heavy bag slows you down, on the ladder too.</li>
-  <li>Your headlamp starts off. In the dark you see almost nothing, can't read the vault counters (a counter shows its number only with the lamp on, while you stand at that door; on the board before a job they show no numbers at all), and drill and grab at half speed. Turn it on with <kbd>L</kbd> to see, but a guard facing you spots a lit lamp from far away, even outside his torch beam.</li>
+  <li>Your headlamp starts off. In the dark you see almost nothing, can't read the vault counters (a counter shows its number only with the lamp on, while you stand at that door; on the board before a job they show no numbers at all), and drill and grab more slowly. Turn it on with <kbd>L</kbd> to see, but a guard facing you spots a lit lamp from far away, even outside his torch beam.</li>
   <li>If a guard spots you, he gives chase. He only catches you if he reaches you. Outrun him, hide where he can't see you dive in, climb away, or drop the bag with <kbd>Q</kbd> to run faster.</li>
   <li>Each vault door takes one drill charge. Extra charges you don't use are paid back when you climb out, but lost if you're caught or sealed in. Once a vault is open, press <kbd>C</kbd> at its door to shut it again. It costs seconds against the bell, but a guard who walks past an open door alerts his whole floor.</li>
   <li>When two guards meet, they stop and talk for a few seconds. Listen for it: with your lamp off, sneaking, you can slip right past them. Walk, drill or show a light and they notice.</li>
@@ -161,7 +160,12 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
 #touch{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-between;align-items:flex-end;padding:10px 12px 14px;pointer-events:none}
 #touch[hidden]{display:none}
 body.touch #lampBtn{display:none}
-body.touch #kit{bottom:auto;top:44px;left:14px;font-size:15px}
+body.touch #kit{bottom:auto;top:66px;left:14px;font-size:15px}
+/* touch: the prompt sits under the HUD, wraps, and never covers the player or runs off the screen */
+body.touch #prompt{bottom:auto;top:92px;white-space:normal;width:max-content;max-width:min(92vw,520px);text-align:center;font-size:16px;line-height:1.25;padding:6px 12px}
+body.touch #seal{top:150px}
+body.touch #pulse{display:none}body.touch #hud .tc::before,body.touch #hud .tc::after{display:none}
+body.touch.titleOn #mute{display:none}
 body.touch #mute{top:auto;bottom:auto;top:50px;right:10px;min-height:32px;padding:3px 10px;font-size:13px;opacity:.85}
 body.touch #doorBtn{display:none}
 #rot{display:none}
@@ -203,7 +207,7 @@ const LIFTX=28, RIDE=50, HOIST=4;   // freight hoist: bottom floor only, far end
 const LEND=l=>l===LV-1?96:160;   // left end of a floor that guards can see into and reach: the stair door, except on the bottom floor, where the hoist end is open
 const GEND=176;
 // shown on the title and on the board, so anyone can tell which build they are playing. Change it with every release.
-const BUILD='Build 12 Dec 2026 · hoist, hidden board';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
+const BUILD='Build 13 Dec 2026 · launch fixes';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const mix=(c1,c2,t)=>{const a=parseInt(c1.slice(1),16),b=parseInt(c2.slice(1),16);const r=Math.round(lerp(a>>16,b>>16,t)),g=Math.round(lerp(a>>8&255,b>>8&255,t)),bl=Math.round(lerp(a&255,b&255,t));return `rgb(${r},${g},${bl})`};
@@ -230,6 +234,9 @@ const persist=()=>{try{const o=Object.assign({},save);delete o.looted;localStora
 persist();   // so a second tab opened now reads the same secret
 // a run that was left by closing or reloading the page: the cost is gone, so say so in the ledger
 const runBeat=()=>{try{return +localStorage.getItem('vaulthours.run')||0}catch(e){return 0}};
+function logLeft(){if(!save.pending)return;save.ledger.unshift({d:Math.max(1,save.pending.d),n:-save.pending.c,k:'left'});save.ledger=save.ledger.slice(0,6);delete save.pending;persist()}
+// if the heartbeat is still fresh the run may be alive in another tab, so look again once it would have gone stale
+if(save.pending&&Date.now()-runBeat()<=6000)setTimeout(()=>{if(save.pending&&mode!=='run'&&Date.now()-runBeat()>6000){logLeft();if(mode==='board')renderBoard()}},7500);
 if(save.pending&&Date.now()-runBeat()>6000){save.ledger.unshift({d:Math.max(1,save.pending.d),n:-save.pending.c,k:'left'});save.ledger=save.ledger.slice(0,6);delete save.pending;persist()}
 
 // ---------- canvas ----------
@@ -354,7 +361,7 @@ const sfx={
  drillOn:()=>{const c=AU.c;if(!c||AU.drill)return;if(AU.smp.drill){AU.drill=loopS('drill',.2,650);return}const o=c.createOscillator();o.type='sawtooth';o.frequency.value=118;const o2=c.createOscillator();o2.type='square';o2.frequency.value=236;const lfo=c.createOscillator();lfo.frequency.value=13;const lg=c.createGain();lg.gain.value=22;lfo.connect(lg).connect(o.frequency);const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=1500;f.Q.value=1.2;const g=c.createGain();g.gain.value=.05;o.connect(f);o2.connect(f);f.connect(g).connect(AU.m);o.start();o2.start();lfo.start();AU.drill={o,o2,lfo,g}},
  drillOff:()=>{const d=AU.drill;if(!d)return;if(d.smp){d.stop();AU.drill=null;return}try{d.g.gain.setTargetAtTime(0,AU.c.currentTime,.05);d.o.stop(AU.c.currentTime+.3);d.o2.stop(AU.c.currentTime+.3);d.lfo.stop(AU.c.currentTime+.3)}catch(e){}AU.drill=null}
 };
-function showMute(){const b=$('mute');b.textContent=AU.muted?'SOUND OFF · M':'SOUND ON · M';b.classList.toggle('off',AU.muted)}
+function showMute(){const b=$('mute');b.textContent=(AU.muted?'SOUND OFF':'SOUND ON')+((('ontouchstart' in window)||navigator.maxTouchPoints>0)?'':' · M');b.classList.toggle('off',AU.muted)}
 $('mute').onclick=()=>{AU.muted=!AU.muted;save.muted=AU.muted;persist();auInit();if(AU.m)AU.m.gain.value=AU.muted?0:.9;showMute();$('mute').blur()};
 AU.muted=!!save.muted;showMute();
 
@@ -377,8 +384,10 @@ function liveBlock(b,initial){if(!b||!b.id||(live.height!==null&&b.height<=live.
  if(save.mode!=='B'){if(mode==='board')renderBoard();return}   // Fast practice keeps its own simulated bell
  if(initial){blockT=Math.max(0,(Date.now()-live.t0)/1000);if(mode==='board'){newShift();renderBoard()}}else ringBell()}
 async function startLive(){live.status='connecting';try{const r=await fetch('https://mempool.space/api/blocks',{cache:'no-store'});if(!r.ok)throw 0;const l=(await r.json()).sort((a,b)=>b.height-a.height);liveBlock(l[0],live.height===null);
-  const ws=live.ws=new WebSocket('wss://mempool.space/api/v1/ws');ws.onopen=()=>{live.last=Date.now();live.retry=8000;ws.send(JSON.stringify({action:'want',data:['blocks']}));live.status='live';if(save.mode==='B')blockT=Math.max(0,(Date.now()-live.t0)/1000);if(mode==='board'){newShift();renderBoard()}};
-  ws.onmessage=ev=>{live.last=Date.now();let d;try{d=JSON.parse(ev.data)}catch(e){return}if(d.block)liveBlock(d.block,false)};ws.onclose=ws.onerror=()=>lostLive()}catch(e){lostLive()}}
+  const ws=live.ws=new WebSocket('wss://mempool.space/api/v1/ws');ws.onopen=()=>{live.last=Date.now()-75000;live.retry=8000;ws.send(JSON.stringify({action:'want',data:['blocks']}));live.status='live';if(save.mode==='B')blockT=Math.max(0,(Date.now()-live.t0)/1000);if(mode==='board'){newShift();renderBoard()}};
+  ws.onmessage=ev=>{let d;try{d=JSON.parse(ev.data)}catch(e){return}if(d.block){live.last=Date.now();liveBlock(d.block,false)}
+   // on connecting the socket sends its own list of recent blocks, which can be newer than the list the page was opened with
+   else if(Array.isArray(d.blocks)&&d.blocks.length){const nb=d.blocks.reduce((a,b)=>b.height>a.height?b:a);if(live.height===null||nb.height>live.height)liveBlock(nb,mode!=='run')}};ws.onclose=ws.onerror=()=>lostLive()}catch(e){lostLive()}}
 function lostLive(){if(live.ws){live.ws.onclose=live.ws.onerror=live.ws.onmessage=null;try{live.ws.close()}catch(e){}live.ws=null}const was=live.status;if(was==='live')live.lostAt=Date.now();live.status=live.height===null?'none':'lost';if(was!=='none'||live.height!==null){setTimeout(startLive,live.retry);live.retry=Math.min(120000,live.retry*2)}
  // only start a simulated bell if none is waiting: rescheduling on every failed retry pushed the bell back for ever
  if(nextBell<=T)scheduleBell();if(mode==='board')renderBoard()}
@@ -388,7 +397,7 @@ setInterval(()=>{if(live.status!=='live')return;
  if(Date.now()-live.last<=90000)return;live.last=Date.now();
  fetch('https://mempool.space/api/blocks',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{l.sort((a,b)=>b.height-a.height);liveBlock(l[0],false)}).catch(()=>{if(live.status==='live')lostLive()})},5000);
 function bellMean(){return save.mode==='B'?600:150}
-function scheduleBell(){nextBell=T+Math.max(12,expRand(bellMean()))}
+function scheduleBell(){nextBell=T+Math.max(save.mode==='P'?40:12,expRand(bellMean()))}   // practice never rings in the first 40 s, so a first run is not over before it starts
 
 let RS=Math.random;
 function seeded(h){let a=parseInt(h.slice(-8),16)>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -403,12 +412,13 @@ function newShift(){
  for(let i=0;i<LV;i++){const n=per[i];for(let k=0;k<n;k++){const span=(WW-600)/n;const mn=300+k*span-(k?40:0),mx=300+(k+1)*span+(k<n-1?40:0);const jit=RS()*120-60;guards.push({lvl:i,x:mn+RS()*(mx-mn),dir:RS()<.5?1:-1,mn:Math.max(280,mn+jit),mx:Math.min(WW-280,mx+jit),sp:48+RS()*12,st:'patrol',tm:0,sus:0,ang:.1,seed:R(0,9),ph:0,tx:0,alerted:false,bub:0})}}
  lamps=[];for(let i=0;i<LV;i++)for(let x=300;x<WW-250;x+=R(330,430)){const dead=Math.random()<.4;lamps.push({lvl:i,x,fl:!dead&&Math.random()<.25,on:dead?0:1,dead,warm:i/(LV-1)})}
  gates=Array.from({length:LV},(_,k)=>({open:k===0,p:0}));
- $('bAct').textContent=a.n;$('bHash').textContent='…'+hash.slice(-8);$('bGuards').textContent=guards.length;
+ $('bHash').textContent='…'+hash.slice(-8);
 }
 
 function startRun(){
  charges=buy;runCost=300+(buy-1)*EXTRA;if(save.pts<runCost)return;save.pts-=runCost;
- sealing=0;doorClose=0;hatch=0;$('seal').style.display='none';save.pending={c:runCost,d:1};persist();
+ if(save.pending&&Date.now()-runBeat()>3000)logLeft();   // an earlier run that was left by reloading
+ sealing=0;doorClose=0;hatch=0;$('seal').style.display='none';save.pending={c:runCost,d:1};try{localStorage.setItem('vaulthours.run',Date.now())}catch(e){}persist();
  P={extra:charges-1,seg:0,pickK:0,x:SHAFT,y:GROUND,lvl:-1,st:'climb',face:1,ph:0,lamp:false,crouch:false,val:0,kg:0,down:false,deep:0,act:0,grab:0,stepK:0,noiseK:0,heartK:0,drilling:null};
  mode='run';show('hud');$('touch').hidden=!TOUCH;hintStage=0;
  drips=[];sparks=[];texts=[];
@@ -422,7 +432,7 @@ function endRun(kind){
  if(sealing>0){sealing=0;doorClose=0;hatch=0}   // out or caught during the 3 seconds: the seal must not carry into the next run
  delete save.pending;save.pts+=haul+refund;if(kind!=='void')save.runs++;const net=haul+refund-runCost;
  if(kind!=='void'){save.ledger.unshift({d:Math.max(1,P.deep),n:net,k:kind});save.ledger=save.ledger.slice(0,6)}persist();
- mode='result';$('vig').style.boxShadow='none';$('hud').hidden=true;$('touch').hidden=true;
+ mode='result';resultAt=Date.now();$('vig').style.boxShadow='none';$('hud').hidden=true;$('touch').hidden=true;
  const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN',void:'TOO LATE'}[kind];$('rL').textContent=kind==='void'?'YOU NEVER WENT DOWN':'DEEPEST · LEVEL '+Math.max(1,P.deep);
  $('rT').textContent=T2;$('rT').style.color=kind==='out'?'#e3a845':kind==='empty'||kind==='void'?'#d8dde3':'#d9473b';
  $('rS').textContent=kind==='out'?`Haul ${haul.toLocaleString()} · run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net>0?'+':''}${net.toLocaleString()}`:kind==='void'?`The bell rang before you went down · run cost ${runCost} returned`:kind==='empty'?`Run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net}`:`Run cost ${runCost} lost${P.val?' · '+P.val.toLocaleString()+' left below':''}`;
@@ -430,7 +440,7 @@ function endRun(kind){
  if(kind==='caught')sfx.caught();
  show('result');
 }
-function show(id){document.body.classList.toggle('boardOn',id==='board');document.body.classList.toggle('helpOn',id==='help');for(const s of ['title','board','result','help'])$(s).hidden=(s!==id);if(id==='hud'){for(const s of ['title','board','result','help'])$(s).hidden=true;$('hud').hidden=false}}
+function show(id){document.body.classList.toggle('titleOn',id==='title');document.body.classList.toggle('boardOn',id==='board');document.body.classList.toggle('helpOn',id==='help');for(const s of ['title','board','result','help'])$(s).hidden=(s!==id);if(id==='hud'){for(const s of ['title','board','result','help'])$(s).hidden=true;$('hud').hidden=false}}
 
 // ---------- board ui ----------
 function renderBoard(){
@@ -438,6 +448,7 @@ function renderBoard(){
  const go=$('bGo');if(save.pts<300){go.textContent='OUT OF POINTS · BORROW 2,000';go.disabled=false}else{go.textContent='GO DOWN';go.disabled=save.pts<runCost}
  $('mP').classList.toggle('on',save.mode==='P');
  const fd=$('bFeed');if(save.mode==='P')fd.textContent='Fast practice: simulated bell, about 2½ minutes on average.';else if(live.status==='live')fd.textContent=`Live: block ${live.height.toLocaleString()} from mempool.space. The bell rings on the next real block: about 10 minutes from now on average, however long this one has been open.`;else if(live.status==='connecting')fd.textContent='Connecting to the Bitcoin network…';else if(useLive())fd.textContent=`Reconnecting to the Bitcoin network. Block ${live.height.toLocaleString()}: the bell is still the next real block.`;else if(live.status==='lost')fd.textContent='Live feed lost, reconnecting. Meanwhile the bell is simulated, about 10 minutes on average.';else fd.textContent='No live feed on this page, so the bell is simulated at Bitcoin pace, about 10 minutes on average.';$('mB').classList.toggle('on',save.mode==='B');
+ if(!save.runs&&save.mode==='B')fd.textContent='First time? Pick Fast practice below to learn the controls. '+fd.textContent;
  $('ledger').innerHTML=save.ledger.map(l=>`<li><span>L${l.d} ${l.k==='caught'?'CAUGHT':l.k==='sealed'?'SEALED':l.k==='empty'?'EMPTY':l.k==='left'?'LEFT':''}</span><span class="${l.n<0?'neg':'pos'}">${l.n>0?'+':''}${l.n.toLocaleString()}</span></li>`).join('')||'<li><span>No runs yet</span></li>';
 }
 function openBoard(){newShift();mode='board';show('board');renderBoard()}
@@ -460,19 +471,21 @@ addEventListener('storage',e=>{if(e.key!=='vaulthours.v1')return;const s=readSav
 $('bGo').onclick=()=>{auInit();const s=readSave();if(s&&mode==='board'){save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs}if(save.pts<300){save.pts=2000;persist();renderBoard();return}if(save.pts<300+(buy-1)*EXTRA){renderBoard();return}startRun()};
 
 // ---------- input ----------
-const KM={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyE:'act',Space:'act',ShiftLeft:'sneak',ShiftRight:'sneak'};
-addEventListener('keydown',e=>{auInit();const k=KM[e.code];if(k){keys[k]=true;if(mode==='run')e.preventDefault()}if(e.repeat)return;if(e.code==='KeyL')toggleLamp();if(e.code==='KeyC')keys.close=true;if(e.code==='KeyM')$('mute').onclick();if(e.code==='KeyQ')dropBag()});
+const KM={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyE:'act',Space:'act',KeyQ:'drop',ShiftLeft:'sneak',ShiftRight:'sneak'};
+addEventListener('keydown',e=>{auInit();const k=KM[e.code];if(k){keys[k]=true;if(mode==='run')e.preventDefault()}if(e.repeat)return;if(e.code==='KeyL')toggleLamp();if(e.code==='KeyC')keys.close=true;if(e.code==='KeyM')$('mute').onclick();
+ // Enter or Space moves on from the result card and starts the run from the board (a focused button already does this by itself)
+ if((e.code==='Enter'||e.code==='Space')&&!(e.target&&e.target.tagName==='BUTTON')){if(mode==='result'){e.preventDefault();if(Date.now()-resultAt>900)$('rGo').click()}else if(mode==='board'&&!$('board').hidden){e.preventDefault();$('bGo').click()}}});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;const sb=document.querySelector('#touch [data-k=sneak]');if(sb)sb.style.borderColor=''});
 // a hidden tab stops the frame loop, but the bell does not wait: on return the game clock catches up
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();for(const k in keys)keys[k]=false}else if(hidAt){const el=(Date.now()-hidAt)/1000;hidAt=0;if(el>.5){T+=el;if(!useLive())blockT+=el}}});
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
- const on=e=>{e.preventDefault();auInit();if(k==='drop'){dropBag();return}if(k==='lampT'){toggleLamp();return}if(k==='sneak'){keys.sneak=!keys.sneak;b.style.borderColor=keys.sneak?'#e3a845':'';return}keys[k]=true};
+ const on=e=>{e.preventDefault();auInit();if(k==='lampT'){toggleLamp();return}if(k==='sneak'){keys.sneak=!keys.sneak;b.style.borderColor=keys.sneak?'#e3a845':'';return}keys[k]=true};
  const off=e=>{e.preventDefault();if(k!=='lampT'&&k!=='sneak')keys[k]=false};
  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)}
 
 // ---------- helpers ----------
-let promptTxt='',promptT=0,lastSay=-1,beatT=-9,wasLive=false;
+let resultAt=0,promptTxt='',promptT=0,lastSay=-1,beatT=-9,wasLive=false;
 function say(t,d){if(TOUCH)t=t.replace(/\bE\b/g,'USE').replace(/\bL\b/g,'LAMP').replace(/\bQ\b/g,'DROP');promptTxt=t;promptT=d||.15;lastSay=T}
 function noise(lvl,x,r){for(const g of guards){if(g.lvl!==lvl||g.st==='suspect'||g.st==='chase')continue;if(Math.abs(g.x-x)<r){g.st='investigate';g.tx=clamp(x,g.mn-80,g.mx+80);g.bub=1.4}}}
 function float(x,y,t,c){texts.push({x,y,t,c:c||'#c8ced6',l:2.2})}
@@ -574,6 +587,7 @@ function canSee(g){
 function updPlayer(dt){
  const L=keys.left,Rt=keys.right,U=keys.up,D=keys.down,A=keys.act,S=keys.sneak;
  const k=sf();let act=false;P.drilling=null;P.prog=null;
+ if(keys.drop&&P.val>0&&P.st!=='lift'){P.dropT=(P.dropT||0)+dt;P.prog=[P.dropT,'DROP'];say('Keep holding to drop the bag…',.2);if(P.dropT>=1){P.dropT=0;keys.drop=false;dropBag()}}else P.dropT=0;
  if(P.st==='lift'){const v=(floorY(LV-1)-GROUND)/RIDE,ny=P.y-v*dt;if(Math.floor(ny/90)!==Math.floor(P.y/90))sfx.rung();P.y=ny;P.x=LIFTX;P.lvl=-1;
   {const left=Math.max(0,Math.ceil((P.y-GROUND)/v));say(sealing>0?(left<=Math.ceil(sealing)?`Hoist · ${left} s to the street · it will make it`:`The bell · the hoist stops in ${Math.ceil(sealing)} s`):`Freight hoist · ${left} s to the street`,.2)}
   if(P.y<=GROUND+1){P.y=GROUND;P.st='out';endRun('out')}return}
@@ -587,12 +601,12 @@ function updPlayer(dt){
   P.lvl=-1;
   const atTop=sg>0&&Math.abs(P.y-top)<12,atBot=Math.abs(P.y-bot)<12;
   if((L||Rt)&&(atTop||atBot)){const fl=atBot?sg:sg-1;P.y=floorY(fl);P.lvl=fl;P.st='walk';P.x=segX(sg)+(segX(sg)<WW/2?24:-24)}
-  else if(L||Rt)say('Climb to a floor first',.3);
+  else if(L||Rt)say(TOUCH?'Press ▼ to climb down the ladder':'Press S to climb down the ladder',.3);
   if(save.runs<2&&atBot&&hintStage===0)say(TOUCH?'◀ ▶ to step off the ladder':'A / D to step off the ladder',.3);
  }else{
   const f=floorY(P.lvl);P.y=f;P.down=true;if(P.lvl+1>P.deep){P.deep=P.lvl+1;if(save.pending){save.pending.d=P.deep;persist()}}
   const upX=segX(P.lvl),dnX=P.lvl<LV-1?segX(P.lvl+1):null,gt=dnX!==null?gates[P.lvl+1]:null;
-  if(U&&!A&&Math.abs(P.x-upX)<90){if(doorClose>.75){say('The fire door is shut',.4)}else{P.st='climb';P.seg=P.lvl;P.x=upX;P.crouch=false;return}}
+  if(U&&!A&&Math.abs(P.x-upX)<90){if(doorClose>.75&&P.lvl!==0){say('The fire door is shut',.4)}else{P.st='climb';P.seg=P.lvl;P.x=upX;P.crouch=false;return}}
   if(D&&!A&&dnX!==null&&Math.abs(P.x-dnX)<90){if(!gt.open)say(`Gate to level ${P.lvl+2} is locked · hold E to pick it`,.3);else{P.st='climb';P.seg=P.lvl+1;P.x=dnX;P.y=floorY(P.lvl);P.crouch=false;return}}
   if(U&&Math.abs(P.x-upX)>=90&&!inAlcove(P.x))say(`The way up is at the ${upX<WW/2?'left':'right'} end of this floor`,.4);
   if(dnX!==null&&Math.abs(P.x-dnX)<90&&!gt.open){if(A){act=true;gt.p+=dt/(P.lamp?2:3);P.prog=[gt.p,'LOCK'];say(`Picking the lock… ${Math.min(100,Math.round(gt.p*100))}%${P.lamp?'':' · slow in the dark'}`,.2);P.pickT=T;if(!AU.pick&&AU.smp.pick)AU.pick=loopS('pick',.55);P.pickK-=dt;if(P.pickK<=0){P.pickK=1;noise(P.lvl,P.x,200);tone('square',R(1800,2400),1500,.05,.03)}if(gt.p>=1){gt.open=true;P.done=[T,'GATE OPEN ✓'];sfx.grind(.8);float(dnX,floorY(P.lvl)-120,'gate open','#e3a845')}}else if(!D)say(`Gate down to level ${P.lvl+2} · hold E to pick the lock · ${Math.round(gt.p*100)}%`,.2)}
@@ -639,6 +653,7 @@ function updPlayer(dt){
    P.stepK-=dt*sp/38;if(P.stepK<=0){P.stepK=1;sfx.step(S);if(!S)noise(P.lvl,P.x,P.kg>12?180:120)}
   }
   if(!mv&&!act&&!v&&inAlcove(P.x)&&!P.crouch&&save.runs<3)say(TOUCH?'▼ to hide in the dark':'S to hide in the dark',.2);
+  if(sealing>0&&lastSay!==T)say(P.lvl===0?`The bell · ${Math.ceil(sealing)} s to reach the street ladder`:'The bell · the doors are closing',.2);
   if(!v&&!inAlcove(P.x)&&P.lvl>=0&&save.runs<2&&hintStage<2&&!mv&&lastSay!==T)say(TOUCH?'Find a vault door · L toggles your lamp':'Find a vault door · L toggles your lamp',.2);
  }
  P.knockK=Math.max(0,(P.knockK||0)-dt);
@@ -758,7 +773,7 @@ function drawVault(c,v){
  const f=floorY(v.lvl),cy=f-92,x=v.x,r=74;
  if(v.oa>.02){
   // interior
-  if(ART.inside){c.drawImage(ART.inside,x-88,cy-90,176,178);c.fillStyle=`rgba(0,0,0,${((4-v.left)/4*.7).toFixed(2)})`;c.fillRect(x-88,cy-90,176,178)}else{
+  if(ART.inside){c.drawImage(ART.inside,x-88,cy-90,176,178);c.fillStyle=`rgba(0,0,0,${(v.left?((4-v.left)/4*.62):.95).toFixed(2)})`;c.fillRect(x-88,cy-90,176,178);if(!v.left){c.fillStyle='rgba(28,24,18,.9)';for(let sy=cy-48;sy<cy+60;sy+=42)c.fillRect(x-80,sy,160,3)}}else{
   let ig=c.createLinearGradient(0,cy-90,0,cy+88);ig.addColorStop(0,'#3a2a10');ig.addColorStop(1,'#1a1208');c.fillStyle=ig;c.fillRect(x-88,cy-90,176,178);
   for(let s=0;s<3;s++){const sy=cy-50+s*42;c.fillStyle='#4a3a20';c.fillRect(x-80,sy,160,4);
    const n=Math.max(0,Math.min(6,Math.round(v.left*1.5-s)));for(let b=0;b<n;b++){let gg=c.createLinearGradient(0,sy-12,0,sy);gg.addColorStop(0,'#ffe08a');gg.addColorStop(1,'#a8701a');c.fillStyle=gg;c.fillRect(x-72+b*24,sy-11,20,11)}}
@@ -814,7 +829,7 @@ function draw(){
  c.strokeStyle='rgba(160,190,220,.5)';c.lineWidth=1.2;for(const d of drips){if(!d.s){c.beginPath();c.moveTo(d.x,d.y-6);c.lineTo(d.x,d.y);c.stroke()}else{c.beginPath();c.ellipse(d.x,d.f+2,(0.4-d.s)*40,(0.4-d.s)*4,0,0,Math.PI*2);c.stroke()}}
  c.fillStyle='rgba(230,225,210,.32)';for(const m of motes){const mx=m.x+Math.sin(T*.3+m.p)*20,my=m.y+Math.sin(T*.2+m.p*2)*14;if(vis(mx,my,4))c.fillRect(mx,my,1.3,1.3)}
  // guards are shown only once you are inside: the board and the title must not give away where they are or how they walk
- const showG=mode==='run'||mode==='result';
+ const showG=mode==='run';
  if(showG)for(const g of guards)if(vis(g.x,floorY(g.lvl),120))drawGuard(c,g);
   const hcy=(mode==='run'&&P&&P.st==='lift')?P.y:floorY(LV-1),hsee=vis(LIFTX,hcy,400);
   if(hsee){c.strokeStyle='#474e57';c.lineWidth=2;c.beginPath();c.moveTo(LIFTX,GROUND-62);c.lineTo(LIFTX,hcy-94);c.stroke();c.fillStyle='#12161a';c.fillRect(LIFTX-22,hcy-94,44,94);c.fillStyle='#2f363e';c.fillRect(LIFTX-24,hcy-4,48,5);c.fillRect(LIFTX-24,hcy-97,48,5)}
@@ -876,7 +891,7 @@ function hud(dt){
  promptT-=dt;const pr=$('prompt');if(promptT>0&&promptTxt){pr.textContent=promptTxt;pr.classList.add('on')}else pr.classList.remove('on');
  const se=$('seal');if(sealing>0){se.style.display='block';$('sealt').textContent=sealing.toFixed(1)+' s'}else se.style.display='none';
  $('hud').style.setProperty('--tb',$('touch').hidden?'0px':'150px');
- pulseK+=dt;if(pulseK>.05){pulseK=0;pulse.shift();const amp=shift?shift.act.m:1;const ph=(T*1.6)%1;let v=Math.random()*.08;if(ph<.06)v=amp*.9*Math.sin(ph/.06*Math.PI);if(sealing>2.6)v=1;pulse.push(v)}
+ pulseK+=dt;if(pulseK>.05){pulseK=0;pulse.shift();const amp=1;const ph=(T*1.6)%1;let v=Math.random()*.08;if(ph<.06)v=amp*.9*Math.sin(ph/.06*Math.PI);if(sealing>2.6)v=1;pulse.push(v)}
  pc.clearRect(0,0,192,60);pc.strokeStyle=sealing>0?'#ffb347':'#38d6c4';pc.lineWidth=2.4;pc.beginPath();pulse.forEach((v,i)=>{const x=i*2,y=32-v*26*(i%2?1:-.4);i?pc.lineTo(x,y):pc.moveTo(x,y)});pc.stroke();
 }
 
@@ -891,7 +906,8 @@ buildWorld();newShift();scheduleBell();blockT=R(10,40);startLive();
  for(const[k,f] of Object.entries(F)){const im=new Image();im.onload=()=>{ART[k]=im;got++;done()};im.onerror=done;im.src='art/'+f+'.webp'}})();
 const fontsReady=document.fonts&&document.fonts.ready;if(fontsReady)fontsReady.then(()=>{const g=world.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,world.width,world.height);buildWorld()});
 requestAnimationFrame(frame);
-window.__vh={get P(){return P},get guards(){return guards},get vaults(){return vaults},keys,startRun,openBoard,get mode(){return mode},forceBell:()=>{nextBell=T},get radioN(){return AU.radio.length},get smpN(){return Object.keys(AU.smp).length},play,get amb(){return !!AU.amb},radio};
+// test handle: only when the page is served from this machine, never on the public site
+if(/^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname))window.__vh={get P(){return P},get guards(){return guards},get vaults(){return vaults},keys,startRun,openBoard,get mode(){return mode},forceBell:()=>{nextBell=T},get radioN(){return AU.radio.length},get smpN(){return Object.keys(AU.smp).length},play,get amb(){return !!AU.amb},radio};
 }
 </script>
 </body></html>
