@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLOCK LINE</title>
+<meta name="description" content="A train tycoon on the live Bitcoin mempool. Carry passengers before the next block takes them, pay off the bank, beat the rival lines.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23142026%27/%3E%3Crect x=%276%27 y=%2712%27 width=%2720%27 height=%279%27 rx=%272%27 fill=%27%23f2a03d%27/%3E%3Ccircle cx=%2711%27 cy=%2723%27 r=%272.5%27 fill=%27%23f6e7c8%27/%3E%3Ccircle cx=%2721%27 cy=%2723%27 r=%272.5%27 fill=%27%23f6e7c8%27/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0f1a1f;--panel:#16242b;--line:#2a3d46;--ink:#eef2ee;--dim:#93a6a8;--gold:#f2a03d;--green:#8fd18a;--red:#ef6a5a;--blue:#6aa9e0;--teal:#57c4b4}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{display:flex;height:100%}
+#mapwrap{flex:1;position:relative;min-width:0}
+#map{width:100%;height:100%;display:block}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;background:linear-gradient(#0f1a1fe8,#0f1a1f00);pointer-events:none}
+#hud div{white-space:nowrap}#hud b{font-size:18px}
+#hud .neg{color:var(--red)}#hud .pos{color:var(--green)}
+#side{width:380px;max-width:100%;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:12px 14px 40px}
+#side h2{margin:14px 0 6px;font-size:13px;letter-spacing:.14em;color:var(--gold)}
+.card{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin:6px 0;background:#132027}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.row small,.note{color:var(--dim);font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.btn{border:1px solid #3d5560;background:#1d3039;border-radius:6px;padding:6px 9px;font-size:13px;min-height:34px}
+.btn:hover:not(:disabled){border-color:var(--gold)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.big{background:var(--gold);color:#1a1206;border:0;font-weight:700;font-size:17px;padding:11px 18px}
+.step{display:inline-flex;align-items:center;gap:6px}.step .btn{min-width:34px}
+#log{font-size:13px;color:var(--dim);max-height:160px;overflow:auto}
+#log div{padding:2px 0;border-bottom:1px solid #1f3038}
+#log .good{color:var(--green)}#log .bad{color:var(--red)}
+.meter{height:7px;border-radius:4px;background:#24363e;overflow:hidden;margin-top:4px}.meter i{display:block;height:100%}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#081014e6;z-index:5;padding:16px}
+.screen[hidden]{display:none}
+.box{max-width:560px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px;max-height:94vh;overflow:auto}
+.box h1{margin:0 0 4px;font-size:40px;letter-spacing:.04em}
+.box p{color:#c9d6d3}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.seg button{border:0;background:transparent;padding:7px 12px}.seg button.on{background:#2d4650;color:#fff}
+#toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#0c1519ee;border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+.bld{font-size:12px;color:var(--dim)}
+@media(max-width:820px){#app{flex-direction:column}#mapwrap{flex:none;height:46vh}#side{width:100%;border-left:0;border-top:1px solid var(--line);flex:1}#hud{font-size:13px;gap:2px 12px}#hud b{font-size:15px}}
+</style></head><body>
+<div id="app">
+ <div id="mapwrap"><canvas id="map"></canvas><div id="hud"></div><div id="toast"></div></div>
+ <div id="side"></div>
+</div>
+
+<section id="title" class="screen"><div class="box">
+ <h1>BLOCK LINE</h1>
+ <p>Every passenger at Mempool Central is a real Bitcoin transaction waiting to be confirmed. Carry them to their stations before the next block takes them. A trip still running when the block comes earns nothing.</p>
+ <p>The bank lends you your first train and a café. Pay it back, grow the line, keep the station clean, and stay ahead of the rival companies. If your debt grows past what the bank will carry, you are bankrupt.</p>
+ <div class="row" style="margin:14px 0 6px"><span>Difficulty</span><div class="seg"><button id="dN" class="on">Normal</button><button id="dH">Hard</button></div></div>
+ <div class="row" style="margin:6px 0 14px"><span>Blocks</span><div class="seg"><button id="mL" class="on">Live Bitcoin</button><button id="mP">Practice</button></div></div>
+ <div class="note" id="modeNote"></div>
+ <div class="btns" style="margin-top:16px"><button class="btn big" id="go">START A COMPANY</button><button class="btn" id="cont" hidden>CONTINUE</button></div>
+ <div class="bld" style="margin-top:12px"></div>
+</div></section>
+
+<section id="bust" class="screen" hidden><div class="box">
+ <h1 style="color:var(--red)">BANKRUPT</h1>
+ <p id="bustTxt"></p>
+ <div class="btns"><button class="btn big" id="again">START AGAIN</button></div>
+</div></section>
+
+<script>
+'use strict';
+const BUILD='Build 13 Dec 2026 a';
+// ---------------- rules (from simulation 10, sim/blockline/sim10.py) ----------------
+const K=3;
+// fares are 1.2x the simulation's: in the game passengers arrive over the block and trains wait for them, which the simulation
+// does not model; measured on the real page, the same careful player earned about 20% less per block than in the simulation
+const MODES={normal:{r:.0008,fare:1.75*1.1,label:'Normal'},hard:{r:.0012,fare:1.45*1.05,label:'Hard'}};
+const LOCO=12000*K, WAG=1500*K, FCW=3000*K, CAFE=6000*K, REST=14000*K, CREDIT=12000*K, REPAIR=800*K;
+const STN=[0,12000*K,24000*K], SUP=[5,25,50], RUN=[6,15,36], TT=[90,180,360], SHARE=[.55,.30,.15], FARE0=[.57,1.44,3.0];
+const LINE_NAMES=['Near line · Hashford','Middle line · Nonceville','Far line · Coinbase Terminal'];
+const LAM=5, FIX=.4, ELAST=3, EXP=.8, TAX=.4, BANKCAP=.5, VCAP=3, G=.003, KSP=.012;
+const CAFE_UP=30, CAFE_CAP=90, REST_UP=40, CLEAN_W=8, STAFF_W=10, MECH_W=12, BRK=.0004;
+const RES=[{n:'Research workshop',c:12000,d:'Opens research. Upkeep 30 a block.'},{n:'Cheaper maintenance',c:8000,d:'Train upkeep −30%.'},{n:'Faster locomotives',c:12000,d:'Every trip 25% quicker, so fewer are cut by the block.'},{n:'Longer platforms',c:18000,d:'16 trains per line instead of 12.'}];
+const MAXW=6, RICH=.15;
+const $=id=>document.getElementById(id);
+const fmt=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('en-US');
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const R=(a,b)=>a+Math.random()*(b-a);
+const expRand=m=>-Math.log(1-Math.random())*m;
+const poisson=l=>{if(l>30)return Math.max(0,Math.round(l+Math.sqrt(l)*(Math.random()+Math.random()+Math.random()-1.5)*1.41));let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1};
+
+// ---------------- state ----------------
+let S=null;
+function newGame(mode,live){
+ S={v:1,mode,live,cash:0,debt:LOCO+2*WAG+CAFE,lines:[0,1,2].map(k=>({open:k===0,trains:[],wait:0,waitR:0,rivals:1,share:0})),
+    cafe:1,rest:0,cleaners:2,mechs:0,res:0,pm:1,dirt:0,appeal:1.07,block:0,day:0,dayProfit:0,V:1,blockPax:0,paxEma:300,lostPax:0,
+    blockT:0,earnBlock:0,totalEarn:0,log:[],autoRepay:true,height:null,bust:false,started:Date.now(),blocks:0};
+ S.lines[0].trains.push(newTrain());
+ addLog('The bank lends you '+fmt(S.debt)+': one train with two wagons on the near line, and a café at Mempool Central.');
+}
+function newTrain(){return{age:0,ws:2,wf:0,st:'idle',t:0,dur:0,n:0,r:0,fare:0,broken:false}}
+const M=()=>MODES[S.mode];
+const FARE=k=>FARE0[k]*M().fare;
+const ev=()=>FIX+(1-FIX)*S.V;
+const speedUp=()=>S.res>=3?1.25:1;
+const slots=()=>S.res>=4?16:12;
+const mf=()=>S.res>=2?.7:1;
+function seats(L){let s=0,f=0;for(const t of L.trains){s+=30*t.ws;f+=15*t.wf}return{s,f,all:s+f}}
+function trainValue(t){return LOCO*clamp(1-t.age/6048,.2,1)+t.ws*WAG+t.wf*FCW}
+function worth(){let w=S.cash;for(const L of S.lines)for(const t of L.trains)w+=.6*trainValue(t);S.lines.forEach((L,k)=>{if(L.open)w+=.5*STN[k]});w+=.5*(S.cafe*CAFE+S.rest*REST);for(let i=0;i<S.res;i++)w+=.5*RES[i].c;return w}
+function bankLimit(extra){const L=BANKCAP;return L*(worth()+.5*(extra||0))+CREDIT*L}
+function locos(){return S.lines.reduce((a,L)=>a+L.trains.length,0)}
+
+// can the player pay this? cash first, then the bank if it will lend
+function canPay(cost){if(S.cash>=cost)return true;return S.debt+(cost-S.cash)<=bankLimit(cost)}
+function pay(cost,what){if(!canPay(cost)){toast('The bank will not lend that much. Pay down the loan or grow the company first.');return false}
+ const c=Math.min(S.cash,cost);S.cash-=c;S.debt+=cost-c;if(cost-c>0)addLog(`Borrowed ${fmt(cost-c)} for ${what}.`);return true}
+
+// ---------------- the economy, second by second ----------------
+function share(L){const s=seats(L).all;if(!L.open||s<=0)return 0;const a=Math.pow(s*S.appeal*Math.pow(S.pm,-ELAST),EXP),r=Math.pow(L.rivals*90,EXP);return a/(a+r)}
+function step(dt){
+ if(!S||S.bust)return;
+ S.blockT+=dt;
+ S.lines.forEach((L,k)=>{
+  L.share=share(L);
+  const arr=LAM*SHARE[k]*L.share*dt; L.wait+=arr*(1-RICH); L.waitR+=arr*RICH;
+  for(const t of L.trains){
+   if(t.broken)continue;
+   if(t.st==='run'){t.t+=dt;if(t.t>=t.dur){ // arrived: paid
+     S.cash+=t.fare;S.earnBlock+=t.fare;S.totalEarn+=t.fare;S.blockPax+=t.n+t.r;t.st='idle';t.n=t.r=0;t.fare=0}}
+   if(t.st==='idle'){
+    const fcCap=15*t.wf,stCap=30*t.ws; const fc=Math.min(L.waitR,fcCap); const richLeft=L.waitR-fc; const st=Math.min(L.wait+richLeft,stCap);
+    const want=(fc*4+st)*FARE(k)*ev()*S.pm, cost=RUN[k]+t.ws+t.wf;
+    if(fc+st>=Math.min(8,stCap+fcCap)&&want>cost){ // leaves when it has a few aboard and the trip pays its running cost
+     const fromRich=Math.min(richLeft,st*(richLeft/Math.max(1e-9,L.wait+richLeft)));
+     L.waitR-=fc+fromRich; L.wait-=st-fromRich; t.n=st; t.r=fc; t.fare=want; t.st='run'; t.t=0; t.dur=TT[k]/speedUp();
+     S.cash-=cost; S.earnBlock-=cost;}
+   }
+  }
+ });
+}
+// the block: whoever is still waiting or riding is gone; the books are settled
+function bell(V,label){
+ if(!S||S.bust)return;
+ const d=Math.max(30,S.blockT); let lost=0,cut=0;
+ for(const L of S.lines){lost+=L.wait+L.waitR;L.wait=L.waitR=0;for(const t of L.trains){if(t.st==='run'){lost+=t.n+t.r;cut++;t.st='idle';t.n=t.r=0;t.fare=0}}}
+ const pax=S.blockPax, e=ev();
+ // café and restaurant: everyone who travelled this block spent while they waited
+ const spend=KSP*pax*Math.min(d,1200)/60*e*S.appeal;
+ S.paxEma+=.02*(pax*600/Math.max(d,30)-S.paxEma);
+ const staff=S.rest?Math.ceil(Math.min(300,1.5*KSP*S.paxEma*10)/45):0;
+ const shops=(S.cafe?Math.min(CAFE_CAP,spend):0)+(S.rest?Math.min(Math.min(staff*45,300),spend*1.5):0);
+ let upk=0;S.lines.forEach((L,k)=>{for(const t of L.trains)upk+=(20+15*t.age/1008)*mf()+(t.ws+t.wf)*(3+2*t.age/1008)*mf();if(L.open)upk+=SUP[k]*(1+S.blocks/2016)});
+ const wages=S.cleaners*CLEAN_W+S.mechs*MECH_W+staff*STAFF_W+(S.cafe?CAFE_UP:0)+(S.rest?REST_UP:0)+(S.res>=1?30:0);
+ // breakdowns: older trains break more often; one mechanic per 6 trains halves the risk
+ let broke=0,rep=0;const mechOK=S.mechs>=Math.ceil(locos()/6);
+ for(const L of S.lines)for(const t of L.trains){t.broken=false;if(Math.random()<BRK*(1+2*t.age/1008)*(mechOK?.5:1)){t.broken=true;broke++;rep+=REPAIR}}
+ const before=S.cash;
+ S.cash+=shops-upk-wages-rep;
+ const interest=S.debt*M().r; S.debt+=interest;
+ const net=S.earnBlock+shops-upk-wages-rep-interest; S.dayProfit+=net;
+ S.blocks++; if(S.blocks%144===0){const tax=Math.max(0,S.dayProfit)*TAX;if(tax>0){S.cash-=tax;addLog(`Daily profit tax: ${fmt(tax)}.`)}S.dayProfit=0;S.day++}
+ // dirt, and how much passengers like the station
+ S.dirt=Math.max(0,S.dirt+.02*pax+3*S.cafe+6*S.rest+5*poisson(pax/400)-7*S.cleaners);
+ S.appeal=clamp(1.1-S.dirt/150,.35,1.1);
+ // rivals add trains where their trains still fill up, faster where you are winning
+ S.lines.forEach((L,k)=>{const rd=LAM*SHARE[k]*(1-L.share)*600,rc=L.rivals*90*600/TT[k];if(rd/rc>.6&&L.rivals+L.trains.length<slots()&&Math.random()<G*(1+2*L.share)){L.rivals++;addLog(`A rival company added a train on the ${['near','middle','far'][k]} line.`,'bad')}});
+ for(const L of S.lines)for(const t of L.trains)t.age++;
+ // pay the bank from spare cash
+ if(S.autoRepay){const spare=Math.max(0,S.cash-5000),p=Math.min(spare,S.debt);S.cash-=p;S.debt-=p}
+ if(S.cash<0){S.debt-=S.cash;S.cash=0}
+ const msg=`${label} · ${pax?fmt(pax)+' carried':'no passengers'} · ${net>=0?'+':''}${fmt(net)}${cut?` · ${cut} trip${cut>1?'s':''} cut, ${fmt(lost)} passengers gone`:''}${broke?` · ${broke} breakdown${broke>1?'s':''} (${fmt(rep)})`:''}`;
+ addLog(msg,net>=0?'good':'bad'); toast(msg);
+ S.earnBlock=0;S.blockPax=0;S.blockT=0;S.V=V;S.lastNet=net;S.lastLost=lost;
+ if(S.debt>.8*worth()+CREDIT){S.bust=true;showBust()}
+ save();
+}
+
+// ---------------- player actions ----------------
+function buyTrain(k){const L=S.lines[k];if(!L.open)return;if(L.trains.length+L.rivals>=slots())return toast('No free platform on that line.');if(pay(LOCO+2*WAG,'a train')){L.trains.push(newTrain());addLog(`New train on the ${['near','middle','far'][k]} line.`);refresh()}}
+function addWagon(k,first){const L=S.lines[k];const t=L.trains.filter(t=>t.ws+t.wf<MAXW).sort((a,b)=>(a.ws+a.wf)-(b.ws+b.wf))[0];if(!t)return toast('Every train on that line already has 6 wagons.');if(pay(first?FCW:WAG,first?'a first-class wagon':'a wagon')){first?t.wf++:t.ws++;refresh()}}
+function openLine(k){const L=S.lines[k];if(L.open)return;if(pay(STN[k]+LOCO+2*WAG,'a new line')){L.open=true;L.trains.push(newTrain());addLog(`Opened the ${['near','middle','far'][k]} line with its first train.`);refresh()}}
+function renew(k){const L=S.lines[k];const t=L.trains.slice().sort((a,b)=>b.age-a.age)[0];if(!t)return;if(pay(LOCO,'a new locomotive')){t.age=0;addLog('Replaced an old locomotive.');refresh()}}
+function sellTrain(k){const L=S.lines[k];if(L.trains.length<=(k===0?1:0)&&k===0)return toast('Keep at least one train on the near line.');const t=L.trains.slice().sort((a,b)=>b.age-a.age)[0];if(!t)return;const v=.5*trainValue(t);S.cash+=v;L.trains.splice(L.trains.indexOf(t),1);addLog(`Sold a train for ${fmt(v)}.`);refresh()}
+function buyRest(){if(S.rest)return;if(locos()<3)return toast('The restaurant needs at least 3 trains running.');if(pay(REST,'the restaurant')){S.rest=1;addLog('Opened the restaurant. Cooks are hired to match the crowd.');refresh()}}
+function research(){if(S.res>=RES.length)return;if(S.res>=1&&locos()<4+S.res)return toast(`This step needs ${4+S.res} trains.`);const r=RES[S.res];if(pay(r.c,r.n)){S.res++;addLog(`Research: ${r.n}.`);refresh()}}
+function borrow(){if(S.debt+10000>bankLimit())return toast('The bank will not lend more right now.');S.debt+=10000;S.cash+=10000;addLog('Borrowed 10,000.');refresh()}
+function repay(){const p=Math.min(S.cash,10000,S.debt);if(p<=0)return;S.cash-=p;S.debt-=p;refresh()}
+function recCleaners(){return Math.ceil((.02*S.paxEma+3*S.cafe+6*S.rest+5*S.paxEma/400)/7*1.5)}
+
+// ---------------- the bell: live Bitcoin blocks, or practice ----------------
+const live={hash:null,height:null,base:null,last:0,status:'off'};
+let practiceNext=0,practiceClock=0,speed=1;
+async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
+async function liveInit(){
+ live.status='connecting';
+ try{const bl=await getJSON('https://mempool.space/api/v1/blocks');const fees=bl.map(b=>b.extras&&b.extras.totalFees).filter(Number.isFinite).sort((a,b)=>a-b);
+  live.base=fees[Math.floor(fees.length/2)]||1;live.height=bl[0].height;live.status='live';S.height=S.height||live.height;
+  if(S.histFees&&S.histFees.length>20){const h=S.histFees.slice().sort((a,b)=>a-b);live.base=h[Math.floor(h.length/2)]}
+  S.V=clamp((bl[0].extras.totalFees||live.base)/live.base,.2,VCAP);
+ }catch(e){live.status='lost'}
+ refresh();
+}
+async function livePoll(){
+ if(!S||!S.live||document.hidden)return;
+ try{const h=await getJSON('https://mempool.space/api/blocks/tip/height');live.status='live';
+  if(live.height!==null&&h>live.height){const bl=await getJSON('https://mempool.space/api/v1/blocks');const b=bl.find(x=>x.height===h)||bl[0];
+   const tf=b.extras&&b.extras.totalFees||live.base;S.histFees=(S.histFees||[]).concat([tf]).slice(-144);
+   const hf=S.histFees.slice().sort((a,c)=>a-c);if(hf.length>=10)live.base=hf[Math.floor(hf.length/2)];
+   const n=h-live.height;live.height=h;bell(clamp(tf/live.base,.2,VCAP),`Block ${h.toLocaleString('en-US')}${n>1?` (+${n-1} missed)`:''}`)}
+  else if(live.height===null)live.height=h;
+ }catch(e){live.status='lost'}
+}
+function practiceStep(dt){practiceClock+=dt;if(practiceClock>=practiceNext){practiceClock=0;practiceNext=Math.max(12,expRand(600));
+ // a practice block's fee level follows the spread of real blocks
+ bell(clamp(Math.exp(-.125+.5*(Math.random()+Math.random()+Math.random()-1.5)*1.41),.2,VCAP),'Practice block')}}
+
+// ---------------- drawing ----------------
+const cv=$('map'),cx=cv.getContext('2d');let W=0,H=0,dpr=1;
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);
+const rivalPhase=[0,1,2].map(()=>Array.from({length:20},()=>Math.random()));
+function geo(){const top=Math.max(70,H*.16),rows=[top+(H-top)*.18,top+(H-top)*.5,top+(H-top)*.82];const c={x:Math.max(70,W*.13),y:(rows[0]+rows[2])/2};const sx=[W*.42,W*.66,W*.9];return{rows,c,sx}}
+function draw(t){
+ cx.fillStyle='#0f1a1f';cx.fillRect(0,0,W,H);
+ if(!S)return;const g=geo();
+ // ground
+ const gr=cx.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#13232a');gr.addColorStop(1,'#0c1418');cx.fillStyle=gr;cx.fillRect(0,0,W,H);
+ S.lines.forEach((L,k)=>{
+  const y=g.rows[k],x0=g.c.x+44,x1=g.sx[k];
+  // track
+  cx.strokeStyle=L.open?'#6b5233':'#33424a';cx.lineWidth=6;cx.setLineDash(L.open?[]:[8,8]);cx.beginPath();cx.moveTo(g.c.x,g.c.y);cx.lineTo(x0,y);cx.lineTo(x1,y);cx.stroke();cx.setLineDash([]);
+  if(L.open){cx.strokeStyle='#a98b5c';cx.lineWidth=1;for(let x=x0;x<x1;x+=12){cx.beginPath();cx.moveTo(x,y-4);cx.lineTo(x,y+4);cx.stroke()}}
+  // station
+  cx.fillStyle=L.open?'#2b3f47':'#1c2a30';cx.strokeStyle=L.open?'#f2a03d':'#3d5560';cx.lineWidth=2;cx.beginPath();cx.roundRect(x1-26,y-18,52,36,6);cx.fill();cx.stroke();
+  cx.fillStyle=L.open?'#eef2ee':'#93a6a8';cx.font='12px system-ui';cx.textAlign='center';cx.fillText(LINE_NAMES[k].split(' · ')[1],x1,y+32);
+  // rival trains (blue) and yours (orange) moving out and back
+  const drawTrain=(p,col,len)=>{const q=p<.5?p*2:2-p*2;const x=x0+(x1-x0)*q;cx.fillStyle=col;cx.beginPath();cx.roundRect(x-len/2,y-7,len,14,4);cx.fill();cx.fillStyle='#0008';cx.fillRect(x-len/2+3,y-3,len-6,3)};
+  for(let i=0;i<L.rivals;i++){const ph=(t/1000/TT[k]*1.0+rivalPhase[k][i])%1;drawTrain(ph,i%2?'#5f93c9':'#57b39f',22)}
+  for(const tr of L.trains){if(tr.st==='run')drawTrain(tr.t/tr.dur,tr.broken?'#7a3b33':'#f2a03d',14+4*(tr.ws+tr.wf))}
+  // waiting passengers next to Central
+  const n=Math.min(70,Math.round((L.wait+L.waitR)/3));for(let i=0;i<n;i++){const px=g.c.x+50+(i%14)*7,py=y-22-Math.floor(i/14)*7;cx.fillStyle=i<n*RICH*1.2?'#f6d37a':'#cfd8d6';cx.beginPath();cx.arc(px,py,2.4,0,7);cx.fill()}
+  // your idle trains at the platform
+  const idle=L.trains.filter(tr=>tr.st!=='run');idle.forEach((tr,i)=>{cx.fillStyle=tr.broken?'#7a3b33':'#f2a03d';cx.globalAlpha=.85;cx.fillRect(g.c.x+50+i*10,y+10,8,6);cx.globalAlpha=1});
+ });
+ // Mempool Central
+ cx.fillStyle='#24383f';cx.strokeStyle='#f2a03d';cx.lineWidth=2.5;cx.beginPath();cx.roundRect(g.c.x-56,g.c.y-46,112,92,10);cx.fill();cx.stroke();
+ cx.fillStyle='#f2a03d';cx.font='bold 13px system-ui';cx.textAlign='center';cx.fillText('MEMPOOL',g.c.x,g.c.y-6);cx.fillText('CENTRAL',g.c.x,g.c.y+10);
+ cx.font='11px system-ui';cx.fillStyle='#c9d6d3';cx.fillText((S.cafe?'café':'')+(S.rest?' · restaurant':''),g.c.x,g.c.y+28);
+ // litter: brown specks; more dirt, more specks
+ const specks=Math.min(80,Math.round(S.dirt/2));for(let i=0;i<specks;i++){const a=i*2.39996,r=30+((i*37)%30);cx.fillStyle=i%5?'#6e5b3c':'#8c9a3c';cx.fillRect(g.c.x+Math.cos(a)*r*1.4,g.c.y+Math.sin(a)*r,3,2)}
+}
+
+// ---------------- panel ----------------
+function hud(){
+ if(!S)return;const credit=Math.max(0,.8*worth()+CREDIT-S.debt);
+ const bt=S.live?`Block ${live.height?live.height.toLocaleString('en-US'):'…'} · ${fmtT(S.blockT)}`:`Practice block · ${fmtT(S.blockT)} · ×${speed}`;
+ $('hud').innerHTML=`<div>Cash <b>${fmt(S.cash)}</b></div><div>Debt <b class="neg">${fmt(S.debt)}</b></div><div>Before bankruptcy <b class="${credit<15000?'neg':''}">${fmt(credit)}</b></div><div>Net worth <b>${fmt(worth()-S.debt)}</b></div><div>${bt}</div><div>Fees <b>${S.V.toFixed(2)}×</b></div><div>Appeal <b class="${S.appeal<.8?'neg':''}">${Math.round(S.appeal*100)}%</b></div>`;
+}
+const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function refresh(){
+ if(!S)return;hud();
+ const rec=recCleaners(),mechNeed=Math.ceil(locos()/6);
+ const lines=S.lines.map((L,k)=>{const se=seats(L);const old=L.trains.reduce((a,t)=>Math.max(a,t.age),0);
+  return `<div class="card"><div class="row"><b>${LINE_NAMES[k]}</b><small>${TT[k]/speedUp()|0} s round trip</small></div>
+  ${L.open?`<div class="row"><small>Your trains ${L.trains.length} · wagons ${L.trains.reduce((a,t)=>a+t.ws+t.wf,0)} (${L.trains.reduce((a,t)=>a+t.wf,0)} first class) · rivals ${L.rivals}</small></div>
+  <div class="row"><small>Your share of passengers ${Math.round(L.share*100)}% · waiting ${Math.round(L.wait+L.waitR)}</small><small>${old?'oldest '+(old/144).toFixed(1)+' days':''}</small></div>
+  <div class="btns"><button class="btn" data-a="train" data-k="${k}">+ Train ${fmt(LOCO+2*WAG)}</button><button class="btn" data-a="wag" data-k="${k}">+ Wagon ${fmt(WAG)}</button><button class="btn" data-a="fc" data-k="${k}">+ 1st class ${fmt(FCW)}</button><button class="btn" data-a="renew" data-k="${k}">Renew oldest ${fmt(LOCO)}</button><button class="btn" data-a="sell" data-k="${k}">Sell one</button></div>`
+  :`<div class="note">Station and track ${fmt(STN[k])}, plus its first train ${fmt(LOCO+2*WAG)}. Fares here are ${(FARE0[k]/FARE0[0]).toFixed(1)}× the near line, but trips take ${TT[k]/90}× as long.</div><div class="btns"><button class="btn" data-a="open" data-k="${k}">Open line ${fmt(STN[k]+LOCO+2*WAG)}</button></div>`}</div>`}).join('');
+ const r=S.res<RES.length?RES[S.res]:null;
+ $('side').innerHTML=`
+ <h2>LINES</h2>${lines}
+ <h2>MEMPOOL CENTRAL</h2>
+ <div class="card"><div class="row"><span>Station appeal</span><b>${Math.round(S.appeal*100)}%</b></div><div class="meter"><i style="width:${S.appeal/1.1*100}%;background:${S.appeal<.8?'var(--red)':'var(--teal)'}"></i></div>
+  <div class="note">A dirty station sends passengers to the rivals. Litter comes from passengers, the café and the restaurant, and now and then someone is sick.</div>
+  <div class="row" style="margin-top:6px"><span>Cleaners <small>(${CLEAN_W}/block each, about ${rec} needed)</small></span><span class="step"><button class="btn" data-a="cl-">−</button><b>${S.cleaners}</b><button class="btn" data-a="cl+">+</button></span></div>
+  <div class="row"><span>Mechanics <small>(${MECH_W}/block, 1 per 6 trains halves breakdowns)</small></span><span class="step"><button class="btn" data-a="me-">−</button><b>${S.mechs}</b><button class="btn" data-a="me+">+</button></span></div>
+  ${mechNeed>S.mechs&&locos()>=3?`<div class="note" style="color:var(--gold)">You need ${mechNeed} mechanic${mechNeed>1?'s':''} for ${locos()} trains.</div>`:''}
+ </div>
+ <div class="card"><div class="row"><span>Café</span><small>open · earns from waiting passengers</small></div>
+  <div class="row" style="margin-top:6px"><span>Restaurant</span>${S.rest?'<small>open · cooks hired automatically</small>':`<button class="btn" data-a="rest">Build ${fmt(REST)}</button>`}</div>
+  ${S.rest?'':'<div class="note">Needs 3 trains running. Earns more than the café, but adds litter and upkeep.</div>'}</div>
+ <h2>TICKETS</h2>
+ <div class="card"><div class="row"><span>Ticket price</span><b>${Math.round(S.pm*100)}%</b></div>
+  <input type="range" id="pm" min="80" max="125" step="5" value="${Math.round(S.pm*100)}" style="width:100%">
+  <div class="note">Cheaper tickets win passengers from the rivals; dearer ones earn more from each. Fares also follow the real fee level of each block.</div></div>
+ <h2>RESEARCH</h2>
+ <div class="card">${r?`<div class="row"><b>${r.n}</b><small>${fmt(r.c)}</small></div><div class="note">${r.d}${S.res>=1?` Needs ${4+S.res} trains.`:''}</div><div class="btns"><button class="btn" data-a="res">Buy</button></div>`:'<div class="note">All research done.</div>'}
+  <div class="note">Done: ${RES.slice(0,S.res).map(x=>x.n).join(', ')||'nothing yet'}</div></div>
+ <h2>BANK</h2>
+ <div class="card"><div class="row"><span>Debt</span><b>${fmt(S.debt)}</b></div><div class="row"><small>Interest ${(M().r*100).toFixed(2)}% a block · ${fmt(S.debt*M().r)} a block</small></div>
+  <div class="row"><small>Bankrupt if debt passes ${fmt(.8*worth()+CREDIT)}</small></div>
+  <div class="btns"><button class="btn" data-a="borrow">Borrow 10,000</button><button class="btn" data-a="repay">Repay 10,000</button></div>
+  <label class="note" style="display:block;margin-top:6px"><input type="checkbox" id="ar" ${S.autoRepay?'checked':''}> Pay spare cash to the bank after every block (keeps 5,000)</label></div>
+ ${S.live?'':`<h2>SPEED</h2><div class="card"><div class="seg">${[1,4,10].map(v=>`<button data-sp="${v}" class="${speed===v?'on':''}">×${v}</button>`).join('')}</div><div class="note">Practice only. Live blocks run at real time.</div></div>`}
+ <h2>LEDGER</h2><div id="log">${S.log.map(l=>`<div class="${l.c||''}">${l.t}</div>`).join('')}</div>
+ <div class="note" style="margin-top:12px">${M().label} · ${S.live?'Live Bitcoin':'Practice'} · day ${S.day+1} · <a href="#" id="quit" style="color:var(--gold)">Start over</a></div><div class="bld">${BUILD}</div>`;
+ $('side').querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;refresh()});
+ $('side').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,+b.dataset.k));
+ $('pm').oninput=e=>{S.pm=e.target.value/100;hud();e.target.previousElementSibling.querySelector('b').textContent=e.target.value+'%'};
+ $('pm').onchange=()=>{save();refresh()};
+ $('ar').onchange=e=>{S.autoRepay=e.target.checked;save()};
+ $('quit').onclick=e=>{e.preventDefault();if(confirmQuit())startOver()};
+}
+let quitArm=0;function confirmQuit(){if(Date.now()-quitArm<3000)return true;quitArm=Date.now();toast('Click "Start over" again within 3 seconds to close this company.');return false}
+function act(a,k){({train:()=>buyTrain(k),wag:()=>addWagon(k,false),fc:()=>addWagon(k,true),renew:()=>renew(k),sell:()=>sellTrain(k),open:()=>openLine(k),rest:buyRest,res:research,borrow,repay,
+ 'cl+':()=>{S.cleaners++;refresh()},'cl-':()=>{S.cleaners=Math.max(0,S.cleaners-1);refresh()},'me+':()=>{S.mechs++;refresh()},'me-':()=>{S.mechs=Math.max(0,S.mechs-1);refresh()}})[a]();save()}
+function addLog(t,c){if(!S)return;S.log.unshift({t,c});S.log=S.log.slice(0,40)}
+let toastT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),4200)}
+
+// ---------------- save, screens, loop ----------------
+function save(){try{if(S)localStorage.setItem('blockline.v1',JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('blockline.v1')||'null');if(s&&s.v===1&&!s.bust&&Array.isArray(s.lines))return s}catch(e){}return null}
+let pick={mode:'normal',live:true};
+function titleUI(){
+ const seg=(a,b,on)=>{$(a).classList.toggle('on',on);$(b).classList.toggle('on',!on)};
+ seg('dN','dH',pick.mode==='normal');seg('mL','mP',pick.live);
+ $('modeNote').textContent=(pick.mode==='normal'?'Normal: interest 0.08% a block. A careful start almost always survives; growing fast on loans is where companies go bankrupt.':'Hard: interest 0.12% a block and lower fares. About one careful company in four goes bankrupt within four weeks, and growing on loans is a real gamble.')+' '+(pick.live?'Blocks are real Bitcoin blocks, about 10 minutes apart. The game only runs while this page is open.':'Practice: simulated blocks you can speed up.');
+ $('cont').hidden=!load();
+}
+$('dN').onclick=()=>{pick.mode='normal';titleUI()};$('dH').onclick=()=>{pick.mode='hard';titleUI()};
+$('mL').onclick=()=>{pick.live=true;titleUI()};$('mP').onclick=()=>{pick.live=false;titleUI()};
+$('go').onclick=()=>{newGame(pick.mode,pick.live);begin()};
+$('cont').onclick=()=>{S=load();if(!S)return;begin()};
+$('again').onclick=()=>{$('bust').hidden=true;startOver()};
+function startOver(){try{localStorage.removeItem('blockline.v1')}catch(e){}S=null;$('title').hidden=false;titleUI()}
+function begin(){$('title').hidden=true;resize();refresh();if(S.live)liveInit();else{practiceClock=0;practiceNext=Math.max(12,expRand(600))}}
+function showBust(){$('bustTxt').textContent=`Day ${S.day+1}, after ${S.blocks} blocks. The debt reached ${fmt(S.debt)}, more than the bank would carry for a company worth ${fmt(worth())}. You had ${locos()} train${locos()===1?'':'s'}.`;$('bust').hidden=false;try{localStorage.removeItem('blockline.v1')}catch(e){}}
+document.querySelectorAll('.bld').forEach(e=>e.textContent=BUILD);
+let last=performance.now(),uiT=0,pollT=0,panT=0,dragging=false;addEventListener('pointerdown',e=>{if(e.target.id==='pm')dragging=true});addEventListener('pointerup',()=>{dragging=false});
+function frame(now){const dt=Math.min(.5,(now-last)/1000);last=now;
+ if(S&&!S.bust&&$('title').hidden){const g=dt*(S.live?1:speed);let left=g;while(left>1e-6){const h=Math.min(.25,left);step(h);if(!S.live)practiceStep(h);left-=h}
+  pollT+=dt;if(S.live&&pollT>20){pollT=0;livePoll()}uiT+=dt;if(uiT>.5){uiT=0;hud()}panT+=dt;if(panT>3&&!dragging){panT=0;const sc=$('side').scrollTop;refresh();$('side').scrollTop=sc}}
+ draw(now);requestAnimationFrame(frame)}
+addEventListener('keydown',e=>{if(!S||S.live)return;if(e.key==='1')speed=1;if(e.key==='4')speed=4;if(e.key==='0')speed=10;hud()});
+resize();titleUI();requestAnimationFrame(frame);
+if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__bl={get S(){return S},set S(v){S=v},step,bell,newGame,worth,refresh,act,setSpeed:v=>speed=v};
+</script>
+</body></html>
