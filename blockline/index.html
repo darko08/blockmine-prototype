@@ -66,7 +66,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <script>
 'use strict';
-const BUILD='Build 13 Dec 2026 a';
+const BUILD='Build 13 Dec 2026 b';
 // ---------------- rules (from simulation 10, sim/blockline/sim10.py) ----------------
 const K=3;
 // fares are 1.2x the simulation's: in the game passengers arrive over the block and trains wait for them, which the simulation
@@ -79,6 +79,30 @@ const LAM=5, FIX=.4, ELAST=3, EXP=.8, TAX=.4, BANKCAP=.5, VCAP=3, G=.003, KSP=.0
 const CAFE_UP=30, CAFE_CAP=90, REST_UP=40, CLEAN_W=8, STAFF_W=10, MECH_W=12, BRK=.0004;
 const RES=[{n:'Research workshop',c:12000,d:'Opens research. Upkeep 30 a block.'},{n:'Cheaper maintenance',c:8000,d:'Train upkeep −30%.'},{n:'Faster locomotives',c:12000,d:'Every trip 25% quicker, so fewer are cut by the block.'},{n:'Longer platforms',c:18000,d:'16 trains per line instead of 12.'}];
 const MAXW=6, RICH=.15;
+// locomotive types: price, speed, wagons, base upkeep. Passengers prefer bigger and faster trains.
+const LOCOS={mule:{n:'Shunter "Mule"',p:9500,spd:.8,maxw:2,up:12,need:''},standard:{n:'Standard diesel',p:36000,spd:1,maxw:6,up:20,need:''},
+ regional:{n:'Regional',p:39000,spd:1.15,maxw:6,up:28,need:'3 trains'},express:{n:'Express electric',p:41000,spd:1.4,maxw:6,up:40,need:'research: faster locomotives'},
+ flagship:{n:'Halving Express',p:46500,spd:1.6,maxw:8,up:60,need:'research: longer platforms'}};
+// wagons: what each holds and costs
+const WAGONS={ws:{n:'Standard',p:4500,seats:30,d:'30 seats'},wd:{n:'Double-deck',p:11500,seats:55,d:'55 seats · needs longer platforms'},wf:{n:'First class',p:9000,seats:15,d:'15 high-fee passengers · 4× fare'},
+ sl:{n:'Sleeper',p:3000,seats:20,d:'far line · 20 high-fee beds · 6× fare'},dc:{n:'Dining car',p:9000,seats:0,d:'sells food to everyone aboard · needs the restaurant'},mv:{n:'Mail van',p:18500,seats:0,d:'80 parcels a trip · near and middle lines · one per train'}};
+// station upgrades: café, restaurant, staff, vending, station items
+const UPS=[
+ {id:'coffee',g:'Café',n:'Coffee machine',p:7500,d:'Cappuccino: café sells 25% more, serves 30 more a block'},
+ {id:'fridge',g:'Café',n:'Fridge',p:9000,d:'Sandwiches and cake: 30% more, 35 more a block'},
+ {id:'beer',g:'Café',n:'Beer licence',p:7000,d:'20% more, 30 more a block · adds litter'},
+ {id:'barista',g:'Café',n:'Barista',p:3000,w:6,d:'Café serves 50% more a block · wage 6'},
+ {id:'grill',g:'Restaurant',n:'Grill',p:3000,d:'Steak: restaurant sells 25% more, room for 80 more',rest:1},
+ {id:'secondcook',g:'Restaurant',n:'Second cook',p:1000,d:'Schnitzel and fish: 20% more',rest:1},
+ {id:'headchef',g:'Restaurant',n:'Head chef',p:500,w:14,d:"Chef's special: 60% more, room for 60 more · wage 14",rest:1},
+ {id:'wine',g:'Restaurant',n:'House wine',p:1500,d:'15% more · adds litter',rest:1},
+ {id:'waiter',g:'Restaurant',n:'Waiters',p:1000,w:7,d:'Each cook serves 54 instead of 45 · wage 7',rest:1},
+ {id:'v_snacks',g:'Vending',n:'Snacks machine',p:5000,v:[.004,2,40,1.5,1]},{id:'v_drinks',g:'Vending',n:'Cold drinks',p:7000,v:[.005,2,40,1.5,1]},
+ {id:'v_coffee',g:'Vending',n:'Coffee machine',p:8000,v:[.006,2,40,2,.5]},{id:'v_news',g:'Vending',n:'Newspapers',p:1000,v:[.002,1,20,.5,.5]},
+ {id:'v_chargers',g:'Vending',n:'Phone chargers',p:8500,v:[.004,3,40,1,0]},{id:'v_souvenir',g:'Vending',n:'Souvenirs',p:6500,v:[.0015,6,20,1,0]},
+ {id:'bins',g:'Station',n:'Bins',p:7000,d:'25% less litter'},{id:'toilets',g:'Station',n:'Toilets',p:8000,d:'60% fewer sick passengers'},
+ {id:'benches',g:'Station',n:'Benches',p:10000,d:'Appeal +3%'},{id:'lighting',g:'Station',n:'Lighting',p:13000,d:'Appeal +4%'},{id:'board',g:'Station',n:'Departure board',p:10000,d:'Appeal +3%'}];
+const has=id=>!!(S.up&&S.up[id]);
 const $=id=>document.getElementById(id);
 const fmt=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('en-US');
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -89,22 +113,23 @@ const poisson=l=>{if(l>30)return Math.max(0,Math.round(l+Math.sqrt(l)*(Math.rand
 // ---------------- state ----------------
 let S=null;
 function newGame(mode,live){
- S={v:1,mode,live,cash:0,debt:LOCO+2*WAG+CAFE,lines:[0,1,2].map(k=>({open:k===0,trains:[],wait:0,waitR:0,rivals:1,share:0})),
+ S={v:2,up:{},mode,live,cash:0,debt:LOCO+2*WAG+CAFE,lines:[0,1,2].map(k=>({open:k===0,trains:[],wait:0,waitR:0,mail:0,rivals:1,share:0})),
     cafe:1,rest:0,cleaners:2,mechs:0,res:0,pm:1,dirt:0,appeal:1.07,block:0,day:0,dayProfit:0,V:1,blockPax:0,paxEma:300,lostPax:0,
     blockT:0,earnBlock:0,totalEarn:0,log:[],autoRepay:true,height:null,bust:false,started:Date.now(),blocks:0};
  S.lines[0].trains.push(newTrain());
  addLog('The bank lends you '+fmt(S.debt)+': one train with two wagons on the near line, and a café at Mempool Central.');
 }
-function newTrain(){return{age:0,ws:2,wf:0,st:'idle',t:0,dur:0,n:0,r:0,fare:0,broken:false}}
+function newTrain(type){return{type:type||'standard',age:0,ws:2,wd:0,wf:0,sl:0,dc:0,mv:0,st:'idle',t:0,dur:0,n:0,r:0,s:0,m:0,fare:0,broken:false}}
+const nW=t=>t.ws+t.wd+t.wf+t.sl+t.dc+t.mv;const LT=t=>LOCOS[t.type||'standard'];
 const M=()=>MODES[S.mode];
 const FARE=k=>FARE0[k]*M().fare;
 const ev=()=>FIX+(1-FIX)*S.V;
 const speedUp=()=>S.res>=3?1.25:1;
 const slots=()=>S.res>=4?16:12;
 const mf=()=>S.res>=2?.7:1;
-function seats(L){let s=0,f=0;for(const t of L.trains){s+=30*t.ws;f+=15*t.wf}return{s,f,all:s+f}}
-function trainValue(t){return LOCO*clamp(1-t.age/6048,.2,1)+t.ws*WAG+t.wf*FCW}
-function worth(){let w=S.cash;for(const L of S.lines)for(const t of L.trains)w+=.6*trainValue(t);S.lines.forEach((L,k)=>{if(L.open)w+=.5*STN[k]});w+=.5*(S.cafe*CAFE+S.rest*REST);for(let i=0;i<S.res;i++)w+=.5*RES[i].c;return w}
+function seats(L){let s=0,f=0,b=0,w=0;for(const t of L.trains){const x=30*t.ws+55*t.wd;s+=x;f+=15*t.wf;b+=20*t.sl;w+=(x+15*t.wf+20*t.sl)*LT(t).spd}const all=s+f+b;return{s,f,b,all,spd:all?w/all:1}}
+function trainValue(t){return LT(t).p*clamp(1-t.age/6048,.2,1)+t.ws*WAG+t.wd*WAGONS.wd.p+t.wf*FCW+t.sl*WAGONS.sl.p+t.dc*WAGONS.dc.p+t.mv*WAGONS.mv.p}
+function worth(){let w=S.cash;for(const L of S.lines)for(const t of L.trains)w+=.6*trainValue(t);S.lines.forEach((L,k)=>{if(L.open)w+=.5*STN[k]});w+=.5*(S.cafe*CAFE+S.rest*REST);for(let i=0;i<S.res;i++)w+=.5*RES[i].c;for(const u of UPS)if(has(u.id))w+=.5*u.p;return w}
 function bankLimit(extra){const L=BANKCAP;return L*(worth()+.5*(extra||0))+CREDIT*L}
 function locos(){return S.lines.reduce((a,L)=>a+L.trains.length,0)}
 
@@ -114,23 +139,26 @@ function pay(cost,what){if(!canPay(cost)){toast('The bank will not lend that muc
  const c=Math.min(S.cash,cost);S.cash-=c;S.debt+=cost-c;if(cost-c>0)addLog(`Borrowed ${fmt(cost-c)} for ${what}.`);return true}
 
 // ---------------- the economy, second by second ----------------
-function share(L){const s=seats(L).all;if(!L.open||s<=0)return 0;const a=Math.pow(s*S.appeal*Math.pow(S.pm,-ELAST),EXP),r=Math.pow(L.rivals*90,EXP);return a/(a+r)}
+function share(L){const s=seats(L).all;if(!L.open||s<=0)return 0;const a=Math.pow(s*seats(L).spd*S.appeal*Math.pow(S.pm,-ELAST),EXP),r=Math.pow(L.rivals*90,EXP);return a/(a+r)}
 function step(dt){
  if(!S||S.bust)return;
  S.blockT+=dt;
  S.lines.forEach((L,k)=>{
   L.share=share(L);
-  const arr=LAM*SHARE[k]*L.share*dt; L.wait+=arr*(1-RICH); L.waitR+=arr*RICH;
+  const arr=LAM*SHARE[k]*L.share*dt; L.wait+=arr*(1-RICH); L.waitR+=arr*RICH; if(k<2&&L.trains.some(t=>t.mv))L.mail+=2*SHARE[k]*L.share*dt;
   for(const t of L.trains){
    if(t.broken)continue;
    if(t.st==='run'){t.t+=dt;if(t.t>=t.dur){ // arrived: paid
-     S.cash+=t.fare;S.earnBlock+=t.fare;S.totalEarn+=t.fare;S.blockPax+=t.n+t.r;t.st='idle';t.n=t.r=0;t.fare=0}}
+     S.cash+=t.fare;S.earnBlock+=t.fare;S.totalEarn+=t.fare;S.blockPax+=t.n+t.r+t.s;t.st='idle';t.n=t.r=t.s=t.m=0;t.fare=0}}
    if(t.st==='idle'){
-    const fcCap=15*t.wf,stCap=30*t.ws; const fc=Math.min(L.waitR,fcCap); const richLeft=L.waitR-fc; const st=Math.min(L.wait+richLeft,stCap);
-    const want=(fc*4+st)*FARE(k)*ev()*S.pm, cost=RUN[k]+t.ws+t.wf;
-    if(fc+st>=Math.min(8,stCap+fcCap)&&want>cost){ // leaves when it has a few aboard and the trip pays its running cost
+    const slCap=k===2?20*t.sl:0,fcCap=15*t.wf,stCap=30*t.ws+55*t.wd;
+    const sl=Math.min(L.waitR,slCap); const fc=Math.min(L.waitR-sl,fcCap); const richLeft=L.waitR-sl-fc; const st=Math.min(L.wait+richLeft,stCap);
+    const mail=t.mv&&k<2?Math.min(L.mail,80*t.mv):0;
+    const pax=sl+fc+st, f=FARE(k)*ev()*S.pm;
+    const want=(sl*6+fc*4+st)*f + t.dc*pax*.1*ev()*S.pm + mail*FARE(0)*.1, cost=RUN[k]+nW(t);
+    if(pax>=Math.min(8,stCap+fcCap+slCap)&&want>cost){ // leaves when it has a few aboard and the trip pays its running cost
      const fromRich=Math.min(richLeft,st*(richLeft/Math.max(1e-9,L.wait+richLeft)));
-     L.waitR-=fc+fromRich; L.wait-=st-fromRich; t.n=st; t.r=fc; t.fare=want; t.st='run'; t.t=0; t.dur=TT[k]/speedUp();
+     L.waitR-=sl+fc+fromRich; L.wait-=st-fromRich; L.mail-=mail; t.n=st; t.r=fc; t.s=sl; t.m=mail; t.fare=want; t.st='run'; t.t=0; t.dur=TT[k]/speedUp()/LT(t).spd;
      S.cash-=cost; S.earnBlock-=cost;}
    }
   }
@@ -140,15 +168,21 @@ function step(dt){
 function bell(V,label){
  if(!S||S.bust)return;
  const d=Math.max(30,S.blockT); let lost=0,cut=0;
- for(const L of S.lines){lost+=L.wait+L.waitR;L.wait=L.waitR=0;for(const t of L.trains){if(t.st==='run'){lost+=t.n+t.r;cut++;t.st='idle';t.n=t.r=0;t.fare=0}}}
+ for(const L of S.lines){lost+=L.wait+L.waitR;L.wait=L.waitR=0;for(const t of L.trains){if(t.st==='run'){lost+=t.n+t.r+t.s;cut++;t.st='idle';t.n=t.r=t.s=t.m=0;t.fare=0}}}
  const pax=S.blockPax, e=ev();
  // café and restaurant: everyone who travelled this block spent while they waited
  const spend=KSP*pax*Math.min(d,1200)/60*e*S.appeal;
  S.paxEma+=.02*(pax*600/Math.max(d,30)-S.paxEma);
- const staff=S.rest?Math.ceil(Math.min(300,1.5*KSP*S.paxEma*10)/45):0;
- const shops=(S.cafe?Math.min(CAFE_CAP,spend):0)+(S.rest?Math.min(Math.min(staff*45,300),spend*1.5):0);
- let upk=0;S.lines.forEach((L,k)=>{for(const t of L.trains)upk+=(20+15*t.age/1008)*mf()+(t.ws+t.wf)*(3+2*t.age/1008)*mf();if(L.open)upk+=SUP[k]*(1+S.blocks/2016)});
- const wages=S.cleaners*CLEAN_W+S.mechs*MECH_W+staff*STAFF_W+(S.cafe?CAFE_UP:0)+(S.rest?REST_UP:0)+(S.res>=1?30:0);
+ const cook=has('waiter')?54:45;
+ const staff=S.rest?Math.ceil(Math.min(300,1.5*KSP*S.paxEma*10)/cook):0;
+ const cr=1+.25*has('coffee')+.30*has('fridge')+.20*has('beer'); let cc=30*has('coffee')+35*has('fridge')+30*has('beer'); if(has('barista'))cc+=.5*(CAFE_CAP+cc);
+ const rr=1+.25*has('grill')+.20*has('secondcook')+.60*has('headchef')+.15*has('wine'), rc=80*has('grill')+60*has('headchef');
+ let vend=0,vup=0,xlit=2*has('beer')+has('wine');
+ for(const u of UPS)if(u.v&&has(u.id)){const[rv,mg,cp,up,lit]=u.v;vend+=Math.min(cp,rv*pax*S.appeal)*mg*e;vup+=up;xlit+=lit}
+ const shops=(S.cafe?Math.min(CAFE_CAP+cc,spend*cr):0)+(S.rest?Math.min(Math.min(staff*cook,300+rc),spend*1.5*rr):0)+vend;
+ S.shopBlock=shops;
+ let upk=vup;S.lines.forEach((L,k)=>{for(const t of L.trains)upk+=(LT(t).up+15*t.age/1008)*mf()+(t.ws+t.wd+t.wf+t.sl)*(3+2*t.age/1008)*mf()+t.dc*8+t.mv*5+t.sl*4;if(L.open)upk+=SUP[k]*(1+S.blocks/2016)});
+const wages=S.cleaners*CLEAN_W+S.mechs*MECH_W+staff*STAFF_W+UPS.reduce((a,u)=>a+(u.w&&has(u.id)?u.w:0),0)+(S.cafe?CAFE_UP:0)+(S.rest?REST_UP:0)+(S.res>=1?30:0);
  // breakdowns: older trains break more often; one mechanic per 6 trains halves the risk
  let broke=0,rep=0;const mechOK=S.mechs>=Math.ceil(locos()/6);
  for(const L of S.lines)for(const t of L.trains){t.broken=false;if(Math.random()<BRK*(1+2*t.age/1008)*(mechOK?.5:1)){t.broken=true;broke++;rep+=REPAIR}}
@@ -158,8 +192,8 @@ function bell(V,label){
  const net=S.earnBlock+shops-upk-wages-rep-interest; S.dayProfit+=net;
  S.blocks++; if(S.blocks%144===0){const tax=Math.max(0,S.dayProfit)*TAX;if(tax>0){S.cash-=tax;addLog(`Daily profit tax: ${fmt(tax)}.`)}S.dayProfit=0;S.day++}
  // dirt, and how much passengers like the station
- S.dirt=Math.max(0,S.dirt+.02*pax+3*S.cafe+6*S.rest+5*poisson(pax/400)-7*S.cleaners);
- S.appeal=clamp(1.1-S.dirt/150,.35,1.1);
+ S.dirt=Math.max(0,S.dirt+(.02*pax+3*S.cafe+6*S.rest+xlit)*(has('bins')?.75:1)+5*poisson(pax/400)*(has('toilets')?.4:1)-7*S.cleaners);
+ const abon=.03*has('benches')+.04*has('lighting')+.03*has('board'); S.appeal=clamp(1.1+abon-S.dirt/150,.35,1.1+abon);
  // rivals add trains where their trains still fill up, faster where you are winning
  S.lines.forEach((L,k)=>{const rd=LAM*SHARE[k]*(1-L.share)*600,rc=L.rivals*90*600/TT[k];if(rd/rc>.6&&L.rivals+L.trains.length<slots()&&Math.random()<G*(1+2*L.share)){L.rivals++;addLog(`A rival company added a train on the ${['near','middle','far'][k]} line.`,'bad')}});
  for(const L of S.lines)for(const t of L.trains)t.age++;
@@ -174,16 +208,25 @@ function bell(V,label){
 }
 
 // ---------------- player actions ----------------
-function buyTrain(k){const L=S.lines[k];if(!L.open)return;if(L.trains.length+L.rivals>=slots())return toast('No free platform on that line.');if(pay(LOCO+2*WAG,'a train')){L.trains.push(newTrain());addLog(`New train on the ${['near','middle','far'][k]} line.`);refresh()}}
-function addWagon(k,first){const L=S.lines[k];const t=L.trains.filter(t=>t.ws+t.wf<MAXW).sort((a,b)=>(a.ws+a.wf)-(b.ws+b.wf))[0];if(!t)return toast('Every train on that line already has 6 wagons.');if(pay(first?FCW:WAG,first?'a first-class wagon':'a wagon')){first?t.wf++:t.ws++;refresh()}}
-function openLine(k){const L=S.lines[k];if(L.open)return;if(pay(STN[k]+LOCO+2*WAG,'a new line')){L.open=true;L.trains.push(newTrain());addLog(`Opened the ${['near','middle','far'][k]} line with its first train.`);refresh()}}
-function renew(k){const L=S.lines[k];const t=L.trains.slice().sort((a,b)=>b.age-a.age)[0];if(!t)return;if(pay(LOCO,'a new locomotive')){t.age=0;addLog('Replaced an old locomotive.');refresh()}}
+function locoOK(t){if(t==='regional')return locos()>=3;if(t==='express')return S.res>=3;if(t==='flagship')return S.res>=4;return true}
+function buyTrain(k){const L=S.lines[k];if(!L.open)return;const ty=S.pickLoco||'standard',T=LOCOS[ty];if(!locoOK(ty))return toast(`${T.n} needs ${T.need}.`);if(L.trains.length+L.rivals>=slots())return toast('No free platform on that line.');const w=Math.min(2,T.maxw);if(pay(T.p+w*WAG,'a train')){const t=newTrain(ty);t.ws=w;L.trains.push(t);addLog(`New ${T.n} on the ${['near','middle','far'][k]} line.`);refresh()}}
+function addWagon(k,kind){const L=S.lines[k],W=WAGONS[kind];
+ if(kind==='wd'&&S.res<4)return toast('Double-deck wagons need the longer platforms research.');
+ if(kind==='sl'&&k!==2)return toast('Sleepers run only on the far line.');
+ if(kind==='dc'&&!S.rest)return toast('A dining car needs the restaurant.');
+ if(kind==='mv'&&k===2)return toast('Mail vans run on the near and middle lines.');
+ const fits=L.trains.filter(t=>nW(t)<LT(t).maxw&&!(kind==='mv'&&t.mv)&&!(kind==='dc'&&t.dc)).sort((a,b)=>nW(a)-nW(b))[0];
+ if(!fits)return toast(kind==='mv'||kind==='dc'?'Every train on that line already has one, or is full.':'Every train on that line is full.');
+ if(pay(W.p,'a '+W.n.toLowerCase()+' wagon')){fits[kind]++;refresh()}}
+function buyUp(id){const u=UPS.find(x=>x.id===id);if(!u||has(id))return;if(u.rest&&!S.rest)return toast('Build the restaurant first.');if(pay(u.p,u.n)){S.up[id]=1;addLog(`Bought: ${u.n}.`);refresh()}}
+function openLine(k){const L=S.lines[k];if(L.open)return;if(pay(STN[k]+LOCO+2*WAG,'a new line')){L.open=true;L.trains.push(newTrain('standard'));addLog(`Opened the ${['near','middle','far'][k]} line with its first train.`);refresh()}}
+function renew(k){const L=S.lines[k];const t=L.trains.slice().sort((a,b)=>b.age-a.age)[0];if(!t)return;if(pay(LT(t).p,'a new locomotive')){t.age=0;addLog('Replaced an old locomotive.');refresh()}}
 function sellTrain(k){const L=S.lines[k];if(L.trains.length<=(k===0?1:0)&&k===0)return toast('Keep at least one train on the near line.');const t=L.trains.slice().sort((a,b)=>b.age-a.age)[0];if(!t)return;const v=.5*trainValue(t);S.cash+=v;L.trains.splice(L.trains.indexOf(t),1);addLog(`Sold a train for ${fmt(v)}.`);refresh()}
 function buyRest(){if(S.rest)return;if(locos()<3)return toast('The restaurant needs at least 3 trains running.');if(pay(REST,'the restaurant')){S.rest=1;addLog('Opened the restaurant. Cooks are hired to match the crowd.');refresh()}}
 function research(){if(S.res>=RES.length)return;if(S.res>=1&&locos()<4+S.res)return toast(`This step needs ${4+S.res} trains.`);const r=RES[S.res];if(pay(r.c,r.n)){S.res++;addLog(`Research: ${r.n}.`);refresh()}}
 function borrow(){if(S.debt+10000>bankLimit())return toast('The bank will not lend more right now.');S.debt+=10000;S.cash+=10000;addLog('Borrowed 10,000.');refresh()}
 function repay(){const p=Math.min(S.cash,10000,S.debt);if(p<=0)return;S.cash-=p;S.debt-=p;refresh()}
-function recCleaners(){return Math.ceil((.02*S.paxEma+3*S.cafe+6*S.rest+5*S.paxEma/400)/7*1.5)}
+function recCleaners(){return Math.ceil(((.02*S.paxEma+3*S.cafe+6*S.rest+2*has('beer')+has('wine'))*(has('bins')?.75:1)+5*S.paxEma/400*(has('toilets')?.4:1))/7*1.5)}
 
 // ---------------- the bell: live Bitcoin blocks, or practice ----------------
 const live={hash:null,height:null,base:null,last:0,status:'off'};
@@ -262,11 +305,15 @@ function refresh(){
   return `<div class="card"><div class="row"><b>${LINE_NAMES[k]}</b><small>${TT[k]/speedUp()|0} s round trip</small></div>
   ${L.open?`<div class="row"><small>Your trains ${L.trains.length} · wagons ${L.trains.reduce((a,t)=>a+t.ws+t.wf,0)} (${L.trains.reduce((a,t)=>a+t.wf,0)} first class) · rivals ${L.rivals}</small></div>
   <div class="row"><small>Your share of passengers ${Math.round(L.share*100)}% · waiting ${Math.round(L.wait+L.waitR)}</small><small>${old?'oldest '+(old/144).toFixed(1)+' days':''}</small></div>
-  <div class="btns"><button class="btn" data-a="train" data-k="${k}">+ Train ${fmt(LOCO+2*WAG)}</button><button class="btn" data-a="wag" data-k="${k}">+ Wagon ${fmt(WAG)}</button><button class="btn" data-a="fc" data-k="${k}">+ 1st class ${fmt(FCW)}</button><button class="btn" data-a="renew" data-k="${k}">Renew oldest ${fmt(LOCO)}</button><button class="btn" data-a="sell" data-k="${k}">Sell one</button></div>`
+  <div class="note">${L.trains.map(t=>`${LT(t).n}: ${['ws','wd','wf','sl','dc','mv'].filter(x=>t[x]).map(x=>t[x]+' '+WAGONS[x].n.toLowerCase()).join(', ')||'no wagons'}`).join(' · ')}</div>
+  <div class="btns"><button class="btn" data-a="train" data-k="${k}">+ ${LOCOS[S.pickLoco||'standard'].n} ${fmt(LOCOS[S.pickLoco||'standard'].p+Math.min(2,LOCOS[S.pickLoco||'standard'].maxw)*WAG)}</button>${['ws','wf','wd','sl','dc','mv'].filter(x=>!(x==='sl'&&k!==2)&&!(x==='mv'&&k===2)).map(x=>`<button class="btn" data-a="w" data-k="${k}" data-x="${x}" title="${WAGONS[x].d}">+ ${WAGONS[x].n} ${fmt(WAGONS[x].p)}</button>`).join('')}<button class="btn" data-a="renew" data-k="${k}">Renew oldest</button><button class="btn" data-a="sell" data-k="${k}">Sell one</button></div>`
   :`<div class="note">Station and track ${fmt(STN[k])}, plus its first train ${fmt(LOCO+2*WAG)}. Fares here are ${(FARE0[k]/FARE0[0]).toFixed(1)}× the near line, but trips take ${TT[k]/90}× as long.</div><div class="btns"><button class="btn" data-a="open" data-k="${k}">Open line ${fmt(STN[k]+LOCO+2*WAG)}</button></div>`}</div>`}).join('');
  const r=S.res<RES.length?RES[S.res]:null;
  $('side').innerHTML=`
- <h2>LINES</h2>${lines}
+ <h2>LINES</h2>
+ <div class="card"><div class="note">Locomotive for new trains:</div><div class="btns">${Object.entries(LOCOS).map(([id,T])=>`<button class="btn" data-loco="${id}" style="${(S.pickLoco||'standard')===id?'border-color:var(--gold);color:var(--gold)':''}" ${locoOK(id)?'':'disabled'} title="${T.need?'Needs '+T.need:''}">${T.n} · ${fmt(T.p)} · ${T.maxw} wagons · ${T.spd}×</button>`).join('')}</div>
+  <div class="note">Faster and bigger trains win more passengers from the rivals, but cost more to run.</div></div>
+ ${lines}
  <h2>MEMPOOL CENTRAL</h2>
  <div class="card"><div class="row"><span>Station appeal</span><b>${Math.round(S.appeal*100)}%</b></div><div class="meter"><i style="width:${S.appeal/1.1*100}%;background:${S.appeal<.8?'var(--red)':'var(--teal)'}"></i></div>
   <div class="note">A dirty station sends passengers to the rivals. Litter comes from passengers, the café and the restaurant, and now and then someone is sick.</div>
@@ -277,6 +324,8 @@ function refresh(){
  <div class="card"><div class="row"><span>Café</span><small>open · earns from waiting passengers</small></div>
   <div class="row" style="margin-top:6px"><span>Restaurant</span>${S.rest?'<small>open · cooks hired automatically</small>':`<button class="btn" data-a="rest">Build ${fmt(REST)}</button>`}</div>
   ${S.rest?'':'<div class="note">Needs 3 trains running. Earns more than the café, but adds litter and upkeep.</div>'}</div>
+ <h2>UPGRADES</h2>
+ ${['Café','Restaurant','Vending','Station'].map(g=>`<div class="card"><div class="row"><b>${g==='Station'?'Station items':g}</b>${g==='Café'||g==='Restaurant'||g==='Vending'?`<small>${g==='Vending'?'earn from passengers at the station':'last block '+fmt(S.shopBlock||0)}</small>`:''}</div>${UPS.filter(u=>u.g===g).map(u=>`<div class="row" style="margin-top:5px"><span>${u.n}<br><small>${u.d||('earns from passengers waiting · upkeep '+u.v[3]+' a block'+(u.v[4]?' · adds litter':''))}</small></span>${has(u.id)?'<small style="color:var(--green)">owned</small>':`<button class="btn" data-a="up" data-x="${u.id}" ${u.rest&&!S.rest?'disabled':''}>${fmt(u.p)}</button>`}</div>`).join('')}</div>`).join('')}
  <h2>TICKETS</h2>
  <div class="card"><div class="row"><span>Ticket price</span><b>${Math.round(S.pm*100)}%</b></div>
   <input type="range" id="pm" min="80" max="125" step="5" value="${Math.round(S.pm*100)}" style="width:100%">
@@ -293,21 +342,22 @@ function refresh(){
  <h2>LEDGER</h2><div id="log">${S.log.map(l=>`<div class="${l.c||''}">${l.t}</div>`).join('')}</div>
  <div class="note" style="margin-top:12px">${M().label} · ${S.live?'Live Bitcoin':'Practice'} · day ${S.day+1} · <a href="#" id="quit" style="color:var(--gold)">Start over</a></div><div class="bld">${BUILD}</div>`;
  $('side').querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;refresh()});
- $('side').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,+b.dataset.k));
+ $('side').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,+b.dataset.k,b.dataset.x));
+ $('side').querySelectorAll('[data-loco]').forEach(b=>b.onclick=()=>{S.pickLoco=b.dataset.loco;refresh()});
  $('pm').oninput=e=>{S.pm=e.target.value/100;hud();e.target.previousElementSibling.querySelector('b').textContent=e.target.value+'%'};
  $('pm').onchange=()=>{save();refresh()};
  $('ar').onchange=e=>{S.autoRepay=e.target.checked;save()};
  $('quit').onclick=e=>{e.preventDefault();if(confirmQuit())startOver()};
 }
 let quitArm=0;function confirmQuit(){if(Date.now()-quitArm<3000)return true;quitArm=Date.now();toast('Click "Start over" again within 3 seconds to close this company.');return false}
-function act(a,k){({train:()=>buyTrain(k),wag:()=>addWagon(k,false),fc:()=>addWagon(k,true),renew:()=>renew(k),sell:()=>sellTrain(k),open:()=>openLine(k),rest:buyRest,res:research,borrow,repay,
+function act(a,k,x){if(a==='up')return buyUp(x),save();if(a==='w')return addWagon(k,x),save();({train:()=>buyTrain(k),wag:()=>addWagon(k,'ws'),fc:()=>addWagon(k,'wf'),renew:()=>renew(k),sell:()=>sellTrain(k),open:()=>openLine(k),rest:buyRest,res:research,borrow,repay,
  'cl+':()=>{S.cleaners++;refresh()},'cl-':()=>{S.cleaners=Math.max(0,S.cleaners-1);refresh()},'me+':()=>{S.mechs++;refresh()},'me-':()=>{S.mechs=Math.max(0,S.mechs-1);refresh()}})[a]();save()}
 function addLog(t,c){if(!S)return;S.log.unshift({t,c});S.log=S.log.slice(0,40)}
 let toastT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),4200)}
 
 // ---------------- save, screens, loop ----------------
 function save(){try{if(S)localStorage.setItem('blockline.v1',JSON.stringify(S))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem('blockline.v1')||'null');if(s&&s.v===1&&!s.bust&&Array.isArray(s.lines))return s}catch(e){}return null}
+function load(){try{const s=JSON.parse(localStorage.getItem('blockline.v1')||'null');if(s&&s.v===2&&!s.bust&&Array.isArray(s.lines))return s}catch(e){}return null}
 let pick={mode:'normal',live:true};
 function titleUI(){
  const seg=(a,b,on)=>{$(a).classList.toggle('on',on);$(b).classList.toggle('on',!on)};

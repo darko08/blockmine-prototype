@@ -1,0 +1,17 @@
+player   items available        locos     survive worth median   top 10%
+careful  none                   standard     100%       302648    419624  bought: 
+careful  cafe & restaurant      standard      99%       285538    416747  bought: wine 100%, fridge 99%, beer 99%, waiter 100%, coffee 99%, barista 99%, secondcook 100%, grill 99%, headchef 100%
+careful  vending                standard     100%       276675    412291  bought: v_souvenir 100%, v_news 100%, v_coffee 99%, v_drinks 99%, v_snacks 100%, v_chargers 99%
+careful  station items          standard      99%       322390    448842  bought: benches 100%, lighting 99%, bins 100%, board 99%, toilets 100%
+careful  wagons                 standard     100%       429882    661328  bought: sleeper 100%, dining 99%, doubledeck 93%, mail 98%
+careful  everything             standard      99%       236346    459941  bought: coffee 98%, board 96%, headchef 100%, grill 100%, wine 100%, benches 95%, lighting 95%, v_chargers 97%, secondcook 100%, v_snacks 99%, v_souvenir 99%, fridge 96%, bins 99%, doubledeck 82%, beer 99%, waiter 100%, mail 91%, toilets 97%, dining 93%, v_news 100%, sleeper 100%, v_coffee 97%, barista 99%, v_drinks 98%
+builder  none                   standard      54%       528698   2662736  bought: 
+builder  cafe & restaurant      standard      47%       441999   1562063  bought: wine 100%, fridge 100%, beer 100%, waiter 100%, coffee 100%, barista 100%, secondcook 100%, grill 100%, headchef 100%
+builder  vending                standard      50%       409284   1628874  bought: v_souvenir 100%, v_news 100%, v_coffee 100%, v_drinks 100%, v_snacks 100%, v_chargers 100%
+builder  station items          standard      49%       548188   2252978  bought: benches 100%, lighting 100%, bins 100%, board 100%, toilets 100%
+builder  wagons                 standard      69%       571180   3135203  bought: sleeper 100%, dining 99%, doubledeck 98%, mail 99%
+builder  everything             standard      14%       854771   4783465  bought: coffee 100%, board 100%, headchef 100%, grill 100%, wine 100%, benches 100%, lighting 100%, v_chargers 100%, secondcook 100%, v_snacks 100%, v_souvenir 100%, fridge 100%, bins 100%, doubledeck 100%, beer 100%, waiter 100%, mail 100%, toilets 100%, dining 100%, v_news 100%, sleeper 100%, v_coffee 100%, barista 100%, v_drinks 100%
+builder  none                   mule          36%       279195   1510952  bought: 
+builder  none                   regional      52%       546222   2374077  bought: 
+builder  none                   express       50%       435360   1856338  bought: 
+builder  none                   flagship      42%       355308    846647  bought: 
