@@ -14,7 +14,7 @@ rep("You sneak down a ladder into vaults under a city, drill vault doors, grab g
 rep("im.src='art/'","im.src='../vault/art/'")
 rep("fetch('snd/'","fetch('../vault/snd/'");rep("fetch('snd/radio'","fetch('../vault/snd/radio'")
 rep('vaulthours.v1','vaulthours.shaft.v1',3); rep('vaulthours.run','vaulthours.shaft.run',3)
-rep("const BUILD='Build 13 Dec 2026 c'","const BUILD='Shaft build 13 Dec 2026 d · no guards'")
+rep("const BUILD='Build 13 Dec 2026 c'","const BUILD='Shaft build 13 Dec 2026 e · no guards'")
 # ---- page text
 rep("For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.","The night guards were let go in the same cuts as the clerks, so nobody walks the floors now. The building guards itself: when the bell rings, the doors seal on whoever is still down there.")
 rep('#doorBtn[hidden]{display:none}','#doorBtn[hidden]{display:none}#lampBtn,#doorBtn{display:none!important}')
@@ -97,5 +97,18 @@ rep("say(`Freight hoist · hold E to start · ${RIDE} s to the street`,.2)","say
 rep("say('Starting the hoist… the motor is loud',.2)","say('Starting the hoist…',.2)")
 rep("  <li>A heavy bag slows you down, on the ladders too.","  <li>Floor 10 has a freight hoist at the far end from the ladder. Hold <kbd>E</kbd> for 4 seconds to start it; it rides to the street in 50 seconds and stops nowhere else. The operator takes 35% of everything you carry up, the Bay 48 strongbox included. If the bell rings during the ride, the hoist stops and you are sealed in.</li>\n  <li>A heavy bag slows you down, on the ladders too.")
 rep("<li>There are 10 floors and one way in and out.","<li>There are 10 floors. The way in and out is the ladders.")
+# ---- tester fixes (13 Dec 2026 e)
+# the fire doors close over the full 3 seconds, so the seal window the rules promise is real (it was about 1.8 s)
+rep("doorClose=clamp((3-sealing)/2.4,0,1);hatch=clamp((3-sealing)/3,0,1);","doorClose=clamp((3-sealing)/2.85,0,1);hatch=clamp((3-sealing)/3,0,1);if(mode==='run'&&P&&P.st!=='out')say(P.st==='lift'?'THE BELL · the hoist has stopped':P.st==='climb'&&P.seg===0?'THE BELL · keep climbing, you are on the street ladder':'THE BELL · get onto the street ladder within '+sealing.toFixed(1)+' s or be sealed in',.2);")
+rep("if(doorClose>.75&&P.lvl!==0)","if(sealing>0&&sealing<.3&&P.lvl!==0)")
+rep("if(doorClose>.75&&((P.x>=fd&&nx<fd)||(P.x<=fd&&nx>fd)))","if(sealing>0&&sealing<.3&&((P.x>=fd&&nx<fd)||(P.x<=fd&&nx>fd)))")
+# closing a vault door only mattered for hiding from guards: C does nothing now
+rep("if(e.code==='KeyC')keys.close=true;","")
+# wording
+rep("'One door on the first floor rarely covers the run. Deeper doors hold more, and extra drill charges open more of them.'","'This run cost more than it brought up. Deeper doors hold more, and extra drill charges open more of them.'")
+rep("4 bars a door, worth far more than any cash,","4 bars a door, the richest doors in the Clearing,")
+# Bay 48: the board always shows SEALED (it must not give the unlock away); in a run, at the door, an unlocked bay reads UNLOCKED in gold
+rep("const t=v.nine?(shift&&shift.prize&&!(P&&P.prize)?'UNLOCKED':'SEALED'):","const t=v.nine?(mode==='run'&&shift&&shift.prize&&!(P&&P.prize)?'UNLOCKED':'SEALED'):")
+rep("c.strokeStyle=v.nine?'rgba(200,60,60,.6)':'rgba(61,220,132,.55)';c.lineWidth=1;c.strokeRect(x-w/2+.5,y-16.5,w-1,22);\n c.fillStyle=v.nine?'#ff6a6a':'#5cf29a';","const un=t==='UNLOCKED';c.strokeStyle=un?'rgba(227,168,69,.8)':v.nine?'rgba(200,60,60,.6)':'rgba(61,220,132,.55)';c.lineWidth=1;c.strokeRect(x-w/2+.5,y-16.5,w-1,22);\n c.fillStyle=un?'#ffd36b':v.nine?'#ff6a6a':'#5cf29a';")
 open(ROOT+'/shaft/index.html','w',encoding='utf-8').write(s)
 print('ok',len(s))
