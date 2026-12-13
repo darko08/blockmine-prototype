@@ -10,7 +10,7 @@
 <meta property="og:url" content="https://darko08.github.io/blockmine-prototype/vault/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#06080b">
-<meta name="claude:search" content="A playable side-view stealth heist game. You sneak down a service shaft into vaults under a city, drill vault doors, grab gold and climb out before an unpredictable bell seals the doors, while guards with flashlights patrol. Dark painterly cross-section look, like a stealth platformer or extraction game.">
+<meta name="claude:search" content="A playable side-view stealth heist game. You sneak down a ladder into vaults under a city, drill vault doors, grab gold and climb out before an unpredictable bell seals the doors, while guards with flashlights patrol. Dark painterly cross-section look, like a stealth platformer or extraction game.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
 <style>
@@ -84,7 +84,7 @@ body.touch.boardOn #mute{top:auto;bottom:10px;right:auto;left:10px}
 <section id="title" class="screen">
  <h1>VAULT HOURS</h1>
  <p>Every promise of money in the city passes through the Clearing, ten floors of vaults under the streets. For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.</p>
- <div class="btns"><button class="btn go" id="bStart">START SHIFT</button><button class="btn" id="bHow">HOW IT WORKS</button></div>
+ <div class="btns"><button class="btn go" id="bStart">PLAY</button><button class="btn" id="bHow">HOW IT WORKS</button></div>
  <div class="note">Free to play on points. No real money. The bell is the next real Bitcoin block.</div><div class="note bld" style="opacity:.75;margin-top:6px"></div><div id="rot">Turn your phone sideways for a bigger view.</div>
 </section>
 
@@ -107,7 +107,7 @@ body.touch.boardOn #mute{top:auto;bottom:10px;right:auto;left:10px}
 </style>
 <section id="board" class="screen" hidden>
  <div class="panel">
-  <h2>SHIFT BOARD</h2>
+  <h2>THE BOARD</h2>
   <div class="row">Block <b id="bHash" style="font-size:18px">…</b></div>
   <div class="row">Block open <b id="bBlk">0:00</b></div>
   <div class="row" style="display:block;font-size:15px;color:var(--dim)" id="bFeed">Connecting to the Bitcoin network…</div>
@@ -132,25 +132,42 @@ body.touch.boardOn #mute{top:auto;bottom:10px;right:auto;left:10px}
 #help .x{position:sticky;top:0;float:right;margin:-10px -12px 0 0;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:rgba(0,0,0,.6);font-size:22px;line-height:1;z-index:1}#help ul{padding-left:1.1em;margin:10px 0 18px;color:#c3cad2}#help li{margin:6px 0}
 kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 6px;background:#1b2026}
 </style>
-<section id="result" class="screen" hidden><div class="card"><h2 id="rT">OUT</h2><div class="sub2" id="rL"></div><div class="sum" id="rS"></div><div class="fl" id="rF"></div><button class="btn go" id="rGo">NEXT SHIFT</button></div></section>
+<section id="result" class="screen" hidden><div class="card"><h2 id="rT">OUT</h2><div class="sub2" id="rL"></div><div class="sum" id="rS"></div><div class="fl" id="rF"></div><button class="btn go" id="rGo">BACK TO THE BOARD</button></div></section>
 <section id="help" class="screen" hidden style="align-items:center;justify-content:center;background:rgba(4,5,7,.8)"><div class="card">
  <button class="x" id="hX" aria-label="Back">✕</button>
  <h2 style="font-size:40px">HOW IT WORKS</h2>
+<style>#help h3{margin:16px 0 0;font-size:17px;letter-spacing:.14em;color:var(--gold);font-weight:700}#help h3+ul{margin-top:6px}body.touch #help .kb,body:not(.touch) #help .tc2{display:none}</style>
+ <h3>THE RUN</h3>
  <ul>
-  <li>Go down the service shaft, drill a vault, fill your bag, climb out.</li>
-  <li><b>The bell</b> is a new block. Nobody can predict it. When it rings, the doors seal 3 seconds later. Only someone already on the last ladder makes it out, and anyone still below stays below.</li>
-  <li>The Clearing has 10 floors. The stairs switch ends every floor, and each gate down is locked: hold <kbd>E</kbd> to pick it. The deeper you go, the longer the way back: the bottom floors are only for a long block.</li>
-  <li>The bottom floor has one way out the others don't: a freight hoist at the far end from the stairs. Hold <kbd>E</kbd> to start it and it rides straight to the street in 50 seconds. It stops at no other floor, the motor is loud to start, and guards can follow you right up to it. If the bell rings while you are riding, it stops for good 3 seconds later, like the doors.</li>
-  <li>Deeper floors hold more gold. After every bell the vaults drop to 40% and fill up over the next 2 minutes: the shift board and the top right show how full they are. A heavy bag slows you down, on the ladder too.</li>
-  <li>Your headlamp starts off. In the dark you see almost nothing, can't read the vault counters (a counter shows its number only with the lamp on, while you stand at that door; on the board before a job they show no numbers at all), and drill and grab more slowly. Turn it on with <kbd>L</kbd> to see, but a guard facing you spots a lit lamp from far away, even outside his torch beam.</li>
-  <li>If a guard spots you, he gives chase. He only catches you if he reaches you. Outrun him, hide where he can't see you dive in, climb away, or drop the bag with <kbd>Q</kbd> to run faster.</li>
-  <li>Each vault door takes one drill charge. Extra charges you don't use are paid back when you climb out, but lost if you're caught or sealed in. Once a vault is open, press <kbd>C</kbd> at its door to shut it again. It costs seconds against the bell, but a guard who walks past an open door alerts his whole floor.</li>
-  <li>When two guards meet, they stop and talk for a few seconds. Listen for it: with your lamp off, sneaking, you can slip right past them. Walk, drill or show a light and they notice.</li>
-  <li>Every block is a different shift: how many guards are on, where they walk and how full the vaults run all change with the block, and the board does not tell you. You find out inside.</li>
-  <li>Hide in dark alcoves with <kbd>S</kbd>. Sneaking with <kbd>Shift</kbd> is silent. Walking makes noise; drilling is loud.</li>
-  <li><kbd>A</kbd> <kbd>D</kbd> move · <kbd>W</kbd> <kbd>S</kbd> ladder · hold <kbd>E</kbd> to drill and grab · <kbd>M</kbd> sound</li>
-  <li>On a phone: the arrow pad moves and climbs (▼ also hides in an alcove), hold USE to pick, drill and grab, and LAMP, SNEAK, DROP and CLOSE do what they say.</li>
-  <li>There is no pause: the bell is a real block and it does not wait. If you close the page during a run, the run cost is lost.</li>
+  <li>Climb down from the street, drill a vault, fill your bag and get back out. A run costs 300 points, plus 250 for each extra drill charge. Extra charges you don't use are paid back when you get out.</li>
+  <li>Each vault door takes one drill charge and holds 4 bars. Deeper floors hold more gold, but the way back is longer.</li>
+  <li>The number over a door is what that vault holds right now. You can read it only with your lamp on, standing at the door. A <b>~</b> in front means the vault is still filling.</li>
+ </ul>
+ <h3>THE BELL</h3>
+ <ul>
+  <li>The bell is the next real Bitcoin block: about 10 minutes on average, and nobody can predict it. When it rings you have 3 seconds. Anyone on the street ladder gets out. Anyone deeper is sealed in and loses the bag and the run cost.</li>
+  <li>After every bell the vaults drop to 40% and fill up over the next 2 minutes. The board and the top right of the screen show how full they are.</li>
+  <li>There is no pause. If you close or reload the page during a run, the run cost is lost.</li>
+ </ul>
+ <h3>GETTING AROUND</h3>
+ <ul>
+  <li>There are 10 floors. The ladder down is at the far end of each floor, behind a locked gate: hold <kbd>E</kbd> to pick it. It is quicker with the lamp on.</li>
+  <li>Floor 10 has a second way out: a freight hoist at the far end from the ladder. Hold <kbd>E</kbd> for 4 seconds to start it, and it rides to the street in 50 seconds. It stops at no other floor, the motor is loud, guards can follow you right up to it, and the bell stops it.</li>
+  <li>A heavy bag slows you down, on the ladders too. Hold <kbd>Q</kbd> for a second to drop it.</li>
+ </ul>
+ <h3>GUARDS</h3>
+ <ul>
+  <li>Guards see along their torch beam and hear you walk. Sneaking is silent. Drilling and lock picking are loud.</li>
+  <li>Your headlamp starts off. In the dark you drill and grab more slowly. With it on, a guard facing you spots you from far away.</li>
+  <li>A guard who spots you gives chase, and the run is over if he reaches you. Outrun him, climb away, or hide in a dark alcove where he can't see you dive in.</li>
+  <li>When two guards meet they stop and talk. With your lamp off and sneaking, you can slip right past them.</li>
+  <li>A guard who walks past an open vault door alerts his whole floor. Press <kbd>C</kbd> at the door to shut it.</li>
+  <li>Every block brings different guards, routes and vault values, and the board does not show them. You find out inside.</li>
+ </ul>
+ <h3>CONTROLS</h3>
+ <ul>
+  <li class="kb"><kbd>A</kbd> <kbd>D</kbd> move · <kbd>W</kbd> <kbd>S</kbd> ladder, and <kbd>S</kbd> hides in an alcove · hold <kbd>E</kbd> to pick, drill and grab · <kbd>L</kbd> lamp · <kbd>Shift</kbd> sneak · <kbd>C</kbd> shut a vault door · hold <kbd>Q</kbd> to drop the bag · <kbd>M</kbd> sound</li>
+  <li class="tc2">The arrow pad moves and climbs, and ▼ also hides in an alcove. Hold USE to pick, drill and grab. LAMP and SNEAK switch on and off. Hold CLOSE at an open vault to shut it, and hold DROP to drop the bag. Where the rules name a key, use the button with that job: E is USE, L is LAMP, Q is DROP, C is CLOSE.</li>
  </ul>
  <div class="note" style="margin-bottom:16px">With Live Bitcoin on, the bell rings on each new real Bitcoin block, which nobody, including us, can predict or control.</div>
  <button class="btn go" id="hBack">GOT IT</button>
@@ -209,7 +226,7 @@ const LIFTX=28, RIDE=50, HOIST=4;   // freight hoist: bottom floor only, far end
 const LEND=l=>l===LV-1?96:160;   // left end of a floor that guards can see into and reach: the stair door, except on the bottom floor, where the hoist end is open
 const GEND=176;
 // shown on the title and on the board, so anyone can tell which build they are playing. Change it with every release.
-const BUILD='Build 13 Dec 2026 b · launch fixes';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
+const BUILD='Build 13 Dec 2026 c';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const mix=(c1,c2,t)=>{const a=parseInt(c1.slice(1),16),b=parseInt(c2.slice(1),16);const r=Math.round(lerp(a>>16,b>>16,t)),g=Math.round(lerp(a>>8&255,b>>8&255,t)),bl=Math.round(lerp(a&255,b&255,t));return `rgb(${r},${g},${bl})`};
@@ -302,7 +319,7 @@ function buildWorld(){
   for(const vx of VX){const cy=f-92;g.fillStyle='#0a0c0f';g.fillRect(vx-94,cy-96,188,96+92);g.fillStyle='#1a1f25';g.fillRect(vx-100,cy-102,200,8);g.fillRect(vx-100,cy-102,8,194);g.fillRect(vx+92,cy-102,8,194);
    g.fillStyle='#0c0e11';g.fillRect(vx-60,cy-128,120,18);g.font='600 13px "Barlow Condensed",sans-serif';g.fillStyle='#6c7783';g.textAlign='center';g.fillText('BAY '+String((i*5+VX.indexOf(vx)+1)).padStart(2,'0'),vx,cy-115);g.textAlign='left'}
   // level sign
-  g.font='700 64px "Saira Stencil One","Barlow Condensed",sans-serif';g.fillStyle='rgba(200,210,220,.07)';g.fillText('L'+(i+1),232,c+110);
+  g.font='700 64px "Saira Stencil One","Barlow Condensed",sans-serif';g.fillStyle='rgba(200,210,220,.07)';g.fillText('F'+(i+1),232,c+110);
   // fire door frame
   {const dx=doorX(i);g.fillStyle='#14181d';g.fillRect(dx-14,c,28,f-c);for(let y=c;y<c+22;y+=8){g.fillStyle=(y/8|0)%2?'#a37a1c':'#141414';g.fillRect(dx-14,y,28,8)}}
   // floor
@@ -435,7 +452,7 @@ function endRun(kind){
  delete save.pending;save.pts+=haul+refund;if(kind!=='void')save.runs++;const net=haul+refund-runCost;
  if(kind!=='void'){save.ledger.unshift({d:Math.max(1,P.deep),n:net,k:kind});save.ledger=save.ledger.slice(0,6)}persist();
  mode='result';resultAt=Date.now();$('vig').style.boxShadow='none';$('hud').hidden=true;$('touch').hidden=true;
- const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN',void:'TOO LATE'}[kind];$('rL').textContent=kind==='void'?'YOU NEVER WENT DOWN':'DEEPEST · LEVEL '+Math.max(1,P.deep);
+ const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN',void:'TOO LATE'}[kind];$('rL').textContent=kind==='void'?'YOU NEVER WENT DOWN':P.deep<1?'YOU NEVER LEFT THE LADDER':'DEEPEST · FLOOR '+P.deep;
  $('rT').textContent=T2;$('rT').style.color=kind==='out'?'#e3a845':kind==='empty'||kind==='void'?'#d8dde3':'#d9473b';
  $('rS').textContent=kind==='out'?`Haul ${haul.toLocaleString()} · run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net>0?'+':''}${net.toLocaleString()}`:kind==='void'?`The bell rang before you went down · run cost ${runCost} returned`:kind==='empty'?`Run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net}`:`Run cost ${runCost} lost${P.val?' · '+P.val.toLocaleString()+' left below':''}`;
  const fl=FLAVOR[kind];$('rF').textContent=(kind==='out'&&net<0&&P.deep<=1&&save.runs<=5)?'One door on the first floor rarely covers the run. Deeper doors hold more, and extra drill charges open more of them.':fl[Math.random()*fl.length|0];
@@ -451,7 +468,7 @@ function renderBoard(){
  $('mP').classList.toggle('on',save.mode==='P');
  const fd=$('bFeed');if(save.mode==='P')fd.textContent='Fast practice: simulated bell, about 2½ minutes on average.';else if(live.status==='live')fd.textContent=`Live: block ${live.height.toLocaleString()} from mempool.space. The bell rings on the next real block: about 10 minutes from now on average, however long this one has been open.`;else if(live.status==='connecting')fd.textContent='Connecting to the Bitcoin network…';else if(useLive())fd.textContent=`Reconnecting to the Bitcoin network. Block ${live.height.toLocaleString()}: the bell is still the next real block.`;else if(live.status==='lost')fd.textContent='Live feed lost, reconnecting. Meanwhile the bell is simulated, about 10 minutes on average.';else fd.textContent='No live feed on this page, so the bell is simulated at Bitcoin pace, about 10 minutes on average.';$('mB').classList.toggle('on',save.mode==='B');
  if(!save.runs&&save.mode==='B')fd.textContent='First time? Pick Fast practice below to learn the controls. '+fd.textContent;
- $('ledger').innerHTML=save.ledger.map(l=>`<li><span>L${l.d} ${l.k==='caught'?'CAUGHT':l.k==='sealed'?'SEALED':l.k==='empty'?'EMPTY':l.k==='left'?'LEFT':''}</span><span class="${l.n<0?'neg':'pos'}">${l.n>0?'+':''}${l.n.toLocaleString()}</span></li>`).join('')||'<li><span>No runs yet</span></li>';
+ $('ledger').innerHTML=save.ledger.map(l=>`<li><span>Floor ${l.d} ${l.k==='caught'?'CAUGHT':l.k==='sealed'?'SEALED':l.k==='empty'?'EMPTY':l.k==='left'?'LEFT':''}</span><span class="${l.n<0?'neg':'pos'}">${l.n>0?'+':''}${l.n.toLocaleString()}</span></li>`).join('')||'<li><span>No runs yet</span></li>';
 }
 function openBoard(){newShift();mode='board';show('board');renderBoard()}
 $('bStart').onclick=()=>{auInit();openBoard()};
@@ -592,7 +609,7 @@ function updPlayer(dt){
  if(keys.drop&&P.val>0&&P.st!=='lift'){P.dropT=(P.dropT||0)+dt;P.prog=[P.dropT,'DROP'];say('Keep holding to drop the bag…',.2);if(P.dropT>=1){P.dropT=0;keys.drop=false;dropBag()}}else P.dropT=0;
  if(P.st==='climb'&&P.seg===0&&P.y>GROUND+70)P.peek=true;
  if(P.st==='lift'){const v=(floorY(LV-1)-GROUND)/RIDE,ny=P.y-v*dt;if(Math.floor(ny/90)!==Math.floor(P.y/90))sfx.rung();P.y=ny;P.x=LIFTX;P.lvl=-1;
-  {const left=Math.max(0,Math.ceil((P.y-GROUND)/v));say(sealing>0?(left<=Math.ceil(sealing)?`Hoist · ${left} s to the street · it will make it`:`The bell · the hoist stops in ${Math.ceil(sealing)} s`):`Freight hoist · ${left} s to the street`,.2)}
+  {const left=Math.max(0,Math.ceil((P.y-GROUND)/v));say(sealing>0?((P.y-GROUND)/v<=sealing?`Hoist · ${left} s to the street · it will make it`:`The bell · the hoist stops in ${Math.ceil(sealing)} s`):`Freight hoist · ${left} s to the street`,.2)}
   if(P.y<=GROUND+1){P.y=GROUND;P.st='out';endRun('out')}return}
  if(P.st==='climb'){
   const sg=P.seg,top=segTop(sg),bot=floorY(sg);P.x=segX(sg);
@@ -610,9 +627,9 @@ function updPlayer(dt){
   const f=floorY(P.lvl);P.y=f;P.down=true;if(P.lvl+1>P.deep){P.deep=P.lvl+1;if(save.pending){save.pending.d=P.deep;persist()}}
   const upX=segX(P.lvl),dnX=P.lvl<LV-1?segX(P.lvl+1):null,gt=dnX!==null?gates[P.lvl+1]:null;
   if(U&&!A&&Math.abs(P.x-upX)<90){if(doorClose>.75&&P.lvl!==0){say('The fire door is shut',.4)}else{P.st='climb';P.seg=P.lvl;P.x=upX;P.crouch=false;return}}
-  if(D&&!A&&dnX!==null&&Math.abs(P.x-dnX)<90){if(!gt.open)say(`Gate to level ${P.lvl+2} is locked · hold E to pick it`,.3);else{P.st='climb';P.seg=P.lvl+1;P.x=dnX;P.y=floorY(P.lvl);P.crouch=false;return}}
+  if(D&&!A&&dnX!==null&&Math.abs(P.x-dnX)<90){if(!gt.open)say(`Gate to floor ${P.lvl+2} is locked · hold E to pick it`,.3);else{P.st='climb';P.seg=P.lvl+1;P.x=dnX;P.y=floorY(P.lvl);P.crouch=false;return}}
   if(U&&Math.abs(P.x-upX)>=90&&!inAlcove(P.x))say(`The way up is at the ${upX<WW/2?'left':'right'} end of this floor`,.4);
-  if(dnX!==null&&Math.abs(P.x-dnX)<90&&!gt.open){if(A){act=true;gt.p+=dt/(P.lamp?2:3);P.prog=[gt.p,'LOCK'];say(`Picking the lock… ${Math.min(100,Math.round(gt.p*100))}%${P.lamp?'':' · slow in the dark'}`,.2);P.pickT=T;if(!AU.pick&&AU.smp.pick)AU.pick=loopS('pick',.55);P.pickK-=dt;if(P.pickK<=0){P.pickK=1;noise(P.lvl,P.x,200);tone('square',R(1800,2400),1500,.05,.03)}if(gt.p>=1){gt.open=true;P.done=[T,'GATE OPEN ✓'];sfx.grind(.8);float(dnX,floorY(P.lvl)-120,'gate open','#e3a845')}}else if(!D)say(`Gate down to level ${P.lvl+2} · hold E to pick the lock · ${Math.round(gt.p*100)}%`,.2)}
+  if(dnX!==null&&Math.abs(P.x-dnX)<90&&!gt.open){if(A){act=true;gt.p+=dt/(P.lamp?2:3);P.prog=[gt.p,'LOCK'];say(`Picking the lock… ${Math.min(100,Math.round(gt.p*100))}%${P.lamp?'':' · slow in the dark'}`,.2);P.pickT=T;if(!AU.pick&&AU.smp.pick)AU.pick=loopS('pick',.55);P.pickK-=dt;if(P.pickK<=0){P.pickK=1;noise(P.lvl,P.x,200);tone('square',R(1800,2400),1500,.05,.03)}if(gt.p>=1){gt.open=true;P.done=[T,'GATE OPEN ✓'];sfx.grind(.8);float(dnX,floorY(P.lvl)-120,'gate open','#e3a845')}}else if(!D)say(`Gate down to floor ${P.lvl+2} · hold E to pick the lock · ${Math.round(gt.p*100)}%`,.2)}
   if(D&&inAlcove(P.x)&&!L&&!Rt){if(!P.crouch){const a=AX.find(a=>Math.abs(a-P.x)<30);P.hideFrom=P.x;P.x=a}if(!P.crouch)float(P.x,f-80,P.lamp?'lamp on · not hidden':'hidden','#8ea6c0');P.crouch=true}
   if(P.crouch&&inAlcove(P.x)&&P.lamp)say('Your lamp is on · L to turn it off and hide',.2);
   let mv=(Rt?1:0)-(L?1:0);
@@ -889,7 +906,7 @@ function hud(dt){
  if(mode==='board'){$('bBlk').textContent=fmt(blockT);const fp=Math.round(fillNow()*100);$('bNow').textContent=fp>=100?'FULL':fp+'% · full in '+fmt((1-fillNow())*200);}
  if(mode!=='run')return;
  $('bag').textContent=P.val.toLocaleString();$('kg').textContent=`${P.kg.toFixed(1)} / ${CAP} kg`;
- $('lvl').textContent=P.st==='lift'?'HOIST · GOING UP':P.lvl<0?(P.seg===0?'SHAFT · STREET ABOVE':`STAIRS · LEVEL ${P.seg} – ${P.seg+1}`):`LEVEL ${P.lvl+1} OF ${LV}`;
+ $('lvl').textContent=P.st==='lift'?'HOIST · GOING UP':P.lvl<0?(P.seg===0?'LADDER · STREET ABOVE':`LADDER · FLOOR ${P.seg} – ${P.seg+1}`):`FLOOR ${P.lvl+1} OF ${LV}`;
  $('blk').textContent=fmt(blockT);$('vfill').textContent=fillNow()>=1?'full':Math.round(fillNow()*100)+'%';
  $('kit').innerHTML=`Drill charges <b>${charges}</b>${keys.sneak?' · <b>SNEAKING</b>':''}`;const nv=vaults.find(v=>v.lvl===P.lvl&&P.st!=='climb'&&Math.abs(v.x-P.x)<58&&v.broken&&v.open&&v.oa>.9);$('doorBtn').hidden=!nv;if(!nv)keys.close=false;const lb=$('lampBtn');lb.textContent=`HEADLAMP ${P.lamp?'ON':'OFF'} · L`;lb.classList.toggle('on',P.lamp);
  promptT-=dt;const pr=$('prompt');if(promptT>0&&promptTxt){pr.textContent=promptTxt;pr.classList.add('on')}else pr.classList.remove('on');
