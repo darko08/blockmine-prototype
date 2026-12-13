@@ -57,6 +57,8 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
   - Save: hand-edited or old save data can no longer stop the page; two tabs follow each other's points; a run left by reloading shows in the ledger as LEFT.
   - Small: key repeat on L, "101%", the full-bag prompt, a favicon, and a slow machine no longer slows the game clock.
 
+- Vault Hours, wording (Dec 13): one word for each thing across the game (floor, ladder, run; the board is THE BOARD, the title button is PLAY); the rules screen is regrouped under five headings (the run, the bell, getting around, guards, controls), explains the ~ on a filling vault, and shows keyboard or touch controls to match the device; the result card says YOU NEVER LEFT THE LADDER when that is what happened.
+
 - Vault Hours, floor-10 values by shift (Dec 13), from a re-measure on the Dec 12 build (scripted players, 180 careful and 150 fast floor-10 runs, plus replays of floors 1 to 8):
   - With the hoist a fast, risk-taking player returned 105 per 100 on floor 10 as shifts come (quiet 125, busy 116, rush 68); a careful player 72. No other floor was above 88 on any shift (floor 1: 82-83, floor 3: 73-78, floor 4: 66-77, floor 6: 55-66, floor 8: 40-57).
   - Hiding the board did not stop shift picking: from the first ladder a large window showed the guards on the floors below, waiting there for the bell refunded the run, and a second run in a block already known to be quiet returned 114.
