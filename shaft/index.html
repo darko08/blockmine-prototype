@@ -116,6 +116,7 @@ body.touch.boardOn #mute{top:auto;bottom:10px;right:auto;left:10px}
   <div class="row">Drill charges <div class="step"><button id="cMinus" aria-label="Fewer charges">−</button><b id="cN">1</b><button id="cPlus" aria-label="More charges">+</button></div></div>
   <div class="row">Run cost <b class="gold" id="bCost">300</b></div>
   <div class="row">Your points <b id="bPts">2000</b></div>
+  <div class="row" style="display:block">Bay 48 fund <b id="bFund" class="gold" style="float:right">0</b><small style="display:block;color:var(--dim);font-size:15px">2% of every run fee. Bay 48 on floor 10 is unlocked about 1 block in 20, and you only find out down there.</small></div>
   <div class="gobar"><button class="btn go" id="bGo">GO DOWN</button></div>
   <ul id="ledger"></ul>
   <div class="note bld" style="opacity:.75;margin-top:10px"></div>
@@ -142,6 +143,7 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
   <li>Climb down from the street, drill a vault, fill your bag and get back out. A run costs 300 points for each drill charge you take. Charges you don't use are paid back when you get out, except the first.</li>
   <li>Each vault door takes one drill charge. Floors 1 to 9 hold cash, 4 bundles a door. Deeper floors hold more, but the way back is longer.</li>
   <li>Floor 10 holds gold: 4 bars a door, worth far more than any cash, and 7.5 kg each. Four bars fill the bag and you climb at about half speed. Walk away from the door to stop taking bars.</li>
+  <li>2% of every run fee goes into the Bay 48 fund, shown on the board. Bay 48 is the sealed door in the middle of floor 10. About 1 block in 20 it is unlocked, and nothing tells you until you stand in front of it. Carry its strongbox (2 kg) to the street and the whole fund is yours.</li>
   <li>The number over a door is what that vault holds right now. You can read it standing at the door. A <b>~</b> in front means the vault is still filling.</li>
  </ul>
  <h3>THE BELL</h3>
@@ -203,7 +205,7 @@ const fillNow=()=>Math.min(1,.4+blockT/200), vv=v=>Math.round(v.base*fillNow());
 const topY=i=>SURF+i*LH, ceilY=i=>topY(i)+34, floorY=i=>topY(i)+LH-40;
 const VX=[520,1060,1600,2140,2680], AX=[];
 // floor 10 was 1130 until the freight hoist (Dec 11): with a ride out, 960 keeps a fast player under 100 (sim/lift10.py)
-const BASE=[252,273,296,321,348,379,412,450,491,648], DRILLT=BASE.map((_,i)=>+(3.05+.45*i).toFixed(2));
+const BASE=[246,267,289,314,340,371,403,441,481,635], DRILLT=BASE.map((_,i)=>+(3.05+.45*i).toFixed(2));
 // m scales door values with the shift on floors 1 to 9, d on floor 10. With the hoist a fast player beat 100 on floor 10 on quiet and busy shifts (125 and 116 back per 100)
 // and could tell the shift from inside; 0.62 / 0.76 / 1.0 puts every shift under 100 (playtest 13 Dec, 150 runs each: 96 / 92 / 67).
 const ACTS=[{n:'QUIET NIGHT',m:1,d:1,g:0,f:[62,78]},{n:'BUSY AFTERNOON',m:1,d:1,g:1,f:[80,93]},{n:'SETTLEMENT RUSH',m:1,d:1,g:2,f:[93,99]}];
@@ -218,7 +220,7 @@ const LIFTX=28, RIDE=50, HOIST=4;   // freight hoist: bottom floor only, far end
 const LEND=l=>l===LV-1?96:160;   // left end of a floor that guards can see into and reach: the stair door, except on the bottom floor, where the hoist end is open
 const GEND=176;
 // shown on the title and on the board, so anyone can tell which build they are playing. Change it with every release.
-const BUILD='Shaft build 13 Dec 2026 · no guards';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
+const BUILD='Shaft build 13 Dec 2026 b · no guards';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const mix=(c1,c2,t)=>{const a=parseInt(c1.slice(1),16),b=parseInt(c2.slice(1),16);const r=Math.round(lerp(a>>16,b>>16,t)),g=Math.round(lerp(a>>8&255,b>>8&255,t)),bl=Math.round(lerp(a&255,b&255,t));return `rgb(${r},${g},${bl})`};
@@ -228,7 +230,7 @@ let save={pts:2000,ledger:[],mode:'B',runs:0,v2:true};
 // a save that was edited by hand or written by an older build must never stop the page
 function cleanSave(s){
  if(!s||typeof s!=='object'||typeof s.pts!=='number'||!isFinite(s.pts))return null;
- const o={muted:!!s.muted,pts:Math.max(0,Math.round(s.pts)),mode:s.mode==='P'?'P':'B',runs:Number.isFinite(s.runs)?Math.max(0,s.runs|0):0,v2:true,seed:typeof s.seed==='string'&&/^[0-9a-f]{16,}$/.test(s.seed)?s.seed:null,salt:typeof s.salt==='string'&&/^[0-9a-f]{16}$/.test(s.salt)?s.salt:null};
+ const o={muted:!!s.muted,pts:Math.max(0,Math.round(s.pts)),mode:s.mode==='P'?'P':'B',runs:Number.isFinite(s.runs)?Math.max(0,s.runs|0):0,v2:true,seed:typeof s.seed==='string'&&/^[0-9a-f]{16,}$/.test(s.seed)?s.seed:null,salt:typeof s.salt==='string'&&/^[0-9a-f]{16}$/.test(s.salt)?s.salt:null,fund:Number.isFinite(s.fund)?clamp(s.fund,0,1e9):0};
  if(s.seen&&typeof s.seen.h==='string'&&Number.isFinite(s.seen.t))o.seen={h:s.seen.h,t:s.seen.t};
  o.ledger=(Array.isArray(s.ledger)?s.ledger:[]).filter(l=>l&&typeof l==='object'&&Number.isFinite(l.n)&&Number.isFinite(l.d)).slice(0,6).map(l=>({d:l.d|0,n:Math.round(l.n),k:String(l.k||'')}));
  o.lootL=(Array.isArray(s.lootL)?s.lootL:[]).filter(l=>l&&typeof l==='object'&&typeof l.h==='string'&&l.m&&typeof l.m==='object').slice(0,4).map(l=>{const m={};for(const k in l.m){const n=l.m[k];if(/^\d+$/.test(k)&&Number.isFinite(n))m[k]=clamp(n|0,0,4)}return{h:l.h,m}});
@@ -419,7 +421,7 @@ function newShift(){
  shift={act:a,fill:Math.round(R(a.f[0],a.f[1]))};
  vaults=[];for(let i=0;i<LV;i++)VX.forEach((x,k)=>{const nine=(i===LV-1&&k===2);vaults.push({lvl:i,x,nine,base:BASE[i]*(i===LV-1?a.d:a.m)*(.94+RS()*.12),left:4,drill:0,charged:false,open:false,oa:0,dig:(Math.random()*1e6|0)})});
  if(!Array.isArray(save.lootL))save.lootL=[];let lt=save.lootL.find(l=>l.h===hash);if(!lt){lt={h:hash,m:{}};save.lootL.unshift(lt);save.lootL=save.lootL.slice(0,4)}save.looted=lt;vaults.forEach((v,j)=>{const l=save.looted.m[j];if(l!==undefined){v.left=l;v.broken=true;v.charged=true;v.drill=1}});
- guards=[];const per=Array.from({length:LV},(_,i)=>{const g=1+Math.floor((i+1)/4);return 0});
+ shift.prize=RS()<.05&&!save.looted.m[99];guards=[];const per=Array.from({length:LV},(_,i)=>{const g=1+Math.floor((i+1)/4);return 0});
  for(let i=0;i<LV;i++){const n=per[i];for(let k=0;k<n;k++){const span=(WW-600)/n;const mn=300+k*span-(k?40:0),mx=300+(k+1)*span+(k<n-1?40:0);const jit=RS()*120-60;guards.push({lvl:i,x:mn+RS()*(mx-mn),dir:RS()<.5?1:-1,mn:Math.max(280,mn+jit),mx:Math.min(WW-280,mx+jit),sp:48+RS()*12,st:'patrol',tm:0,sus:0,ang:.1,seed:R(0,9),ph:0,tx:0,alerted:false,bub:0})}}
  lamps=[];for(let i=0;i<LV;i++)for(let x=300;x<WW-250;x+=R(330,430)){const dead=Math.random()<.4;lamps.push({lvl:i,x,fl:!dead&&Math.random()<.25,on:dead?0:1,dead,warm:i/(LV-1)})}
  gates=Array.from({length:LV},(_,k)=>({open:k===0,p:0}));
@@ -437,9 +439,9 @@ function startRun(){
 }
 function endRun(kind){
  if(mode!=='run')return;sfx.drillOff();
- let haul=0,refund=0;if(kind==='out'){haul=P.val;if(haul<=0)kind='empty'}
+ let haul=0,refund=0;let prize=0;if(kind==='out'&&P.prize){const s=readSave();prize=Math.max(0,Math.round(s?s.fund:(save.fund||0)));save.fund=0;save.looted.m[99]=1}if(kind==='out'){haul=P.val+prize;if(haul<=0)kind='empty'}
  if(kind==='out'||kind==='empty')refund=Math.min(charges,P.extra)*EXTRA;
- if(kind==='void')refund=runCost;   // the bell rang before he ever went down: nothing was risked, the run is returned
+ if(kind==='void')refund=runCost;else save.fund=(save.fund||0)+(runCost-refund)*.02;   // the bell rang before he ever went down: nothing was risked, the run is returned
  if(sealing>0){sealing=0;doorClose=0;hatch=0}   // out or caught during the 3 seconds: the seal must not carry into the next run
  delete save.pending;save.pts+=haul+refund;if(kind!=='void')save.runs++;const net=haul+refund-runCost;
  if(kind!=='void'){save.ledger.unshift({d:Math.max(1,P.deep),n:net,k:kind});save.ledger=save.ledger.slice(0,6)}persist();
@@ -447,7 +449,7 @@ function endRun(kind){
  const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN',void:'TOO LATE'}[kind];$('rL').textContent=kind==='void'?'YOU NEVER WENT DOWN':P.deep<1?'YOU NEVER LEFT THE LADDER':'DEEPEST · FLOOR '+P.deep;
  $('rT').textContent=T2;$('rT').style.color=kind==='out'?'#e3a845':kind==='empty'||kind==='void'?'#d8dde3':'#d9473b';
  $('rS').textContent=kind==='out'?`Haul ${haul.toLocaleString()} · run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net>0?'+':''}${net.toLocaleString()}`:kind==='void'?`The bell rang before you went down · run cost ${runCost} returned`:kind==='empty'?`Run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net}`:`Run cost ${runCost} lost${P.val?' · '+P.val.toLocaleString()+' left below':''}`;
- const fl=FLAVOR[kind];$('rF').textContent=(kind==='out'&&net<0&&P.deep<=1&&save.runs<=5)?'One door on the first floor rarely covers the run. Deeper doors hold more, and extra drill charges open more of them.':fl[Math.random()*fl.length|0];
+ if(prize)$('rS').textContent+=` · that includes the Bay 48 fund, ${prize.toLocaleString()}`;const fl=FLAVOR[kind];$('rF').textContent=(kind==='out'&&net<0&&P.deep<=1&&save.runs<=5)?'One door on the first floor rarely covers the run. Deeper doors hold more, and extra drill charges open more of them.':fl[Math.random()*fl.length|0];
  if(kind==='caught')sfx.caught();
  show('result');
 }
@@ -455,7 +457,7 @@ function show(id){document.body.classList.toggle('titleOn',id==='title');documen
 
 // ---------- board ui ----------
 function renderBoard(){
- charges=buy;runCost=300+(buy-1)*EXTRA;$('cN').textContent=buy;$('bCost').textContent=runCost;$('bPts').textContent=save.pts.toLocaleString();
+ charges=buy;runCost=300+(buy-1)*EXTRA;$('cN').textContent=buy;$('bCost').textContent=runCost;$('bPts').textContent=save.pts.toLocaleString();$('bFund').textContent=Math.round(save.fund||0).toLocaleString();
  const go=$('bGo');if(save.pts<300){go.textContent='OUT OF POINTS · BORROW 2,000';go.disabled=false}else{go.textContent='GO DOWN';go.disabled=save.pts<runCost}
  $('mP').classList.toggle('on',save.mode==='P');
  const fd=$('bFeed');if(save.mode==='P')fd.textContent='Fast practice: simulated bell, about 2½ minutes on average.';else if(live.status==='live')fd.textContent=`Live: block ${live.height.toLocaleString()} from mempool.space. The bell rings on the next real block: about 10 minutes from now on average, however long this one has been open.`;else if(live.status==='connecting')fd.textContent='Connecting to the Bitcoin network…';else if(useLive())fd.textContent=`Reconnecting to the Bitcoin network. Block ${live.height.toLocaleString()}: the bell is still the next real block.`;else if(live.status==='lost')fd.textContent='Live feed lost, reconnecting. Meanwhile the bell is simulated, about 10 minutes on average.';else fd.textContent='No live feed on this page, so the bell is simulated at Bitcoin pace, about 10 minutes on average.';$('mB').classList.toggle('on',save.mode==='B');
@@ -477,7 +479,7 @@ $('mB').onclick=()=>setMode('B');
 $('bHelp').onclick=()=>show('help');
 document.querySelectorAll('.bld').forEach(e=>e.textContent=BUILD);
 // another tab of the game changed the save: take its points and ledger so the two never overwrite each other
-addEventListener('storage',e=>{if(e.key!=='vaulthours.shaft.v1')return;const s=readSave();if(!s)return;const keep=save.mode,pend=save.pending;if(s.salt)save.salt=s.salt;if(s.seen)save.seen=s.seen;save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.lootL=s.lootL;if(save.looted){const h=save.looted.h;let lt=save.lootL.find(l=>l.h===h);if(!lt){lt={h,m:save.looted.m};save.lootL.unshift(lt)}else for(const k in save.looted.m)lt.m[k]=Math.min(lt.m[k]===undefined?4:lt.m[k],save.looted.m[k]);save.looted=lt;
+addEventListener('storage',e=>{if(e.key!=='vaulthours.shaft.v1')return;const s=readSave();if(!s)return;const keep=save.mode,pend=save.pending;if(s.salt)save.salt=s.salt;if(s.seen)save.seen=s.seen;save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.fund=s.fund||0;save.lootL=s.lootL;if(save.looted){const h=save.looted.h;let lt=save.lootL.find(l=>l.h===h);if(!lt){lt={h,m:save.looted.m};save.lootL.unshift(lt)}else for(const k in save.looted.m)lt.m[k]=Math.min(lt.m[k]===undefined?4:lt.m[k],save.looted.m[k]);save.looted=lt;
   if(mode==='run')vaults.forEach((v,j)=>{const l=lt.m[j];if(l!==undefined&&l<v.left){v.left=l;v.broken=true;v.charged=true;v.drill=1}})}save.mode=keep;if(pend&&mode==='run')save.pending=pend;else if(s.pending)save.pending=s.pending;else delete save.pending;if(mode==='board'){newShift();renderBoard()}});
 $('bGo').onclick=()=>{auInit();const s=readSave();if(s&&mode==='board'){save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs}if(save.pts<300){save.pts=2000;persist();renderBoard();return}if(save.pts<300+(buy-1)*EXTRA){renderBoard();return}startRun()};
 
@@ -504,7 +506,7 @@ function inAlcove(x){return AX.some(a=>Math.abs(a-x)<30)}
 function toggleLamp(){return;P.lamp=!P.lamp;tone('square',900,900,.03,.03);float(P.x,P.y-100,P.lamp?'lamp on':'lamp off','#e8dcc0')}
 $('doorBtn').onclick=()=>{keys.close=true;$('doorBtn').blur()};
 $('lampBtn').onclick=()=>{toggleLamp();$('lampBtn').blur()};
-function dropBag(){if(mode!=='run'||!P||P.val<=0)return;float(P.x,P.y-100,'bag dropped −'+P.val.toLocaleString(),'#ff8a7a');P.val=0;P.kg=0;nz(AU.brown,.3,'lowpass',200,.8)}
+function dropBag(){if(mode!=='run'||!P||(P.val<=0&&!P.prize))return;P.prize=false;float(P.x,P.y-100,'bag dropped −'+P.val.toLocaleString(),'#ff8a7a');P.val=0;P.kg=0;nz(AU.brown,.3,'lowpass',200,.8)}
 function sf(){return 1-.45*Math.min(1,P.kg/CAP)}
 
 // ---------- update ----------
@@ -598,7 +600,7 @@ function canSee(g){
 function updPlayer(dt){
  const L=keys.left,Rt=keys.right,U=keys.up,D=keys.down,A=keys.act,S=keys.sneak;
  const k=sf();let act=false;P.drilling=null;P.prog=null;
- if(keys.drop&&P.val>0&&P.st!=='lift'){P.dropT=(P.dropT||0)+dt;P.prog=[P.dropT,'DROP'];say('Keep holding to drop the bag…',.2);if(P.dropT>=1){P.dropT=0;keys.drop=false;dropBag()}}else P.dropT=0;
+ if(keys.drop&&(P.val>0||P.prize)&&P.st!=='lift'){P.dropT=(P.dropT||0)+dt;P.prog=[P.dropT,'DROP'];say('Keep holding to drop the bag…',.2);if(P.dropT>=1){P.dropT=0;keys.drop=false;dropBag()}}else P.dropT=0;
  if(P.st==='climb'&&P.seg===0&&P.y>GROUND+70)P.peek=true;
  if(P.st==='lift'){const v=(floorY(LV-1)-GROUND)/RIDE,ny=P.y-v*dt;if(Math.floor(ny/90)!==Math.floor(P.y/90))sfx.rung();P.y=ny;P.x=LIFTX;P.lvl=-1;
   {const left=Math.max(0,Math.ceil((P.y-GROUND)/v));say(sealing>0?((P.y-GROUND)/v<=sealing?`Hoist · ${left} s to the street · it will make it`:`The bell · the hoist stops in ${Math.ceil(sealing)} s`):`Freight hoist · ${left} s to the street`,.2)}
@@ -628,7 +630,8 @@ function updPlayer(dt){
   // vault interaction
   const v=vaults.find(v=>v.lvl===P.lvl&&Math.abs(v.x-P.x)<58);
   if(v&&!mv){
-   if(v.nine){say('BAY 48 · sealed. Something is knocking.',.2);if(A&&!P.knockK){P.knockK=3;sfx.knock();shake=2;float(v.x,f-180,'knock · knock · knock','#9aa3ad')}}
+   if(v.nine&&shift.prize&&!P.prize){const fd=Math.round(save.fund||0).toLocaleString();if(P.kg+2>CAP){P.grab=0;say('BAY 48 is unlocked · the strongbox weighs 2 kg and your bag is full · Q drops the bag',.2)}else if(A){act=true;P.grab+=dt/5;P.prog=[P.grab,'BAY 48'];say('Dragging the strongbox out…',.2);if(P.grab>=1){P.grab=0;P.prize=true;P.kg+=2;sfx.clink();shake=3;float(v.x,f-200,'THE BAY 48 FUND','#e3a845');say(`You have the Bay 48 strongbox · ${fd} if you get it out`,4)}}else{P.grab=0;say(`BAY 48 is unlocked this block · hold E to take the strongbox · the fund holds ${fd}`,.2)}}
+   else if(v.nine){say(P.prize?'BAY 48 · empty. You have what was in it.':'BAY 48 · sealed. Something is knocking.',.2);if(A&&!P.knockK){P.knockK=3;sfx.knock();shake=2;float(v.x,f-180,'knock · knock · knock','#9aa3ad')}}
    else if(v.broken&&!v.open){
     if(A){act=true;P.grab+=dt/.9;P.prog=[P.grab,'OPEN'];if(P.grab>=1){P.grab=0;v.open=true;sfx.door('open');P.done=[T,'OPEN']}}else{P.grab=0;say(`Hold E to swing it open${v.left?' · '+v.left+' left':' · empty'}`,.2)}
    }
@@ -811,7 +814,7 @@ function drawTicker(c,v){
  if(v.oa>.02)return;const x=v.x,y=floorY(v.lvl)-92-74-12;
  // a number can be read only during a run, with the lamp on, standing at that door; from anywhere else, and on the board before a run, it is a faint glow with no digits (the sealed door keeps its label outside a run)
  if(!(mode==='run'&&P&&P.lamp&&P.lvl===v.lvl&&Math.abs(P.x-v.x)<110)&&!(v.nine&&mode!=='run')){const k=.22+.06*Math.sin(T*2+v.dig);c.fillStyle=v.nine?`rgba(220,70,70,${k})`:`rgba(61,220,132,${k})`;c.fillRect(x-15,y-9,30,7);c.fillStyle=v.nine?'rgba(220,70,70,.07)':'rgba(61,220,132,.07)';c.fillRect(x-23,y-14,46,17);return}
- const t=v.nine?'SEALED':v.broken&&!v.left?'EMPTY':(fillNow()<1?'~ ':'')+(Math.round(vv(v)/4)*v.left).toLocaleString();
+ const t=v.nine?(shift&&shift.prize&&!(P&&P.prize)?'UNLOCKED':'SEALED'):v.broken&&!v.left?'EMPTY':(fillNow()<1?'~ ':'')+(Math.round(vv(v)/4)*v.left).toLocaleString();
  c.font='700 19px "Barlow Condensed",monospace';c.textAlign='center';const w=c.measureText(t).width+18;
  c.fillStyle='rgba(4,8,6,.88)';c.fillRect(x-w/2,y-17,w,23);c.strokeStyle=v.nine?'rgba(200,60,60,.6)':'rgba(61,220,132,.55)';c.lineWidth=1;c.strokeRect(x-w/2+.5,y-16.5,w-1,22);
  c.fillStyle=v.nine?'#ff6a6a':'#5cf29a';c.fillText(t,x,y);c.textAlign='left';
@@ -900,7 +903,7 @@ function hud(dt){
  $('bag').textContent=P.val.toLocaleString();$('kg').textContent=`${P.kg.toFixed(1)} / ${CAP} kg`;
  $('lvl').textContent=P.st==='lift'?'HOIST · GOING UP':P.lvl<0?(P.seg===0?'LADDER · STREET ABOVE':`LADDER · FLOOR ${P.seg} – ${P.seg+1}`):`FLOOR ${P.lvl+1} OF ${LV}`;
  $('blk').textContent=fmt(blockT);$('vfill').textContent=fillNow()>=1?'full':Math.round(fillNow()*100)+'%';
- $('kit').innerHTML=`Drill charges <b>${charges}</b>${keys.sneak?' · <b>SNEAKING</b>':''}`;const nv=vaults.find(v=>v.lvl===P.lvl&&P.st!=='climb'&&Math.abs(v.x-P.x)<58&&v.broken&&v.open&&v.oa>.9);$('doorBtn').hidden=!nv;if(!nv)keys.close=false;const lb=$('lampBtn');lb.textContent=`HEADLAMP ${P.lamp?'ON':'OFF'} · L`;lb.classList.toggle('on',P.lamp);
+ $('kit').innerHTML=`Drill charges <b>${charges}</b>${P.prize?' · <b>BAY 48 STRONGBOX</b>':''}`;const nv=vaults.find(v=>v.lvl===P.lvl&&P.st!=='climb'&&Math.abs(v.x-P.x)<58&&v.broken&&v.open&&v.oa>.9);$('doorBtn').hidden=!nv;if(!nv)keys.close=false;const lb=$('lampBtn');lb.textContent=`HEADLAMP ${P.lamp?'ON':'OFF'} · L`;lb.classList.toggle('on',P.lamp);
  promptT-=dt;const pr=$('prompt');if(promptT>0&&promptTxt){pr.textContent=promptTxt;pr.classList.add('on')}else pr.classList.remove('on');
  const se=$('seal');if(sealing>0){se.style.display='block';$('sealt').textContent=sealing.toFixed(1)+' s'}else se.style.display='none';
  $('hud').style.setProperty('--tb',$('touch').hidden?'0px':'150px');
@@ -920,7 +923,7 @@ buildWorld();newShift();scheduleBell();blockT=R(10,40);startLive();
 const fontsReady=document.fonts&&document.fonts.ready;if(fontsReady)fontsReady.then(()=>{const g=world.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,world.width,world.height);buildWorld()});
 requestAnimationFrame(frame);
 // test handle: only when the page is served from this machine, never on the public site
-if(/^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname))window.__vh={get P(){return P},get guards(){return guards},get vaults(){return vaults},keys,startRun,openBoard,get mode(){return mode},forceBell:()=>{nextBell=T},get radioN(){return AU.radio.length},get smpN(){return Object.keys(AU.smp).length},play,get amb(){return !!AU.amb},radio};
+if(/^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname))window.__vh={get P(){return P},get shift(){return shift},get save(){return save},get guards(){return guards},get vaults(){return vaults},keys,startRun,openBoard,get mode(){return mode},forceBell:()=>{nextBell=T},get radioN(){return AU.radio.length},get smpN(){return Object.keys(AU.smp).length},play,get amb(){return !!AU.amb},radio};
 }
 </script>
 </body></html>
