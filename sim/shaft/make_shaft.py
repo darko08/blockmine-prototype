@@ -14,7 +14,7 @@ rep("You sneak down a ladder into vaults under a city, drill vault doors, grab g
 rep("im.src='art/'","im.src='../vault/art/'")
 rep("fetch('snd/'","fetch('../vault/snd/'");rep("fetch('snd/radio'","fetch('../vault/snd/radio'")
 rep('vaulthours.v1','vaulthours.shaft.v1',3); rep('vaulthours.run','vaulthours.shaft.run',3)
-rep("const BUILD='Build 13 Dec 2026 c'","const BUILD='Shaft build 13 Dec 2026 · no guards'")
+rep("const BUILD='Build 13 Dec 2026 c'","const BUILD='Shaft build 13 Dec 2026 b · no guards'")
 # ---- page text
 rep("For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.","The night guards were let go in the same cuts as the clerks, so nobody walks the floors now. The building guards itself: when the bell rings, the doors seal on whoever is still down there.")
 rep('#doorBtn[hidden]{display:none}','#doorBtn[hidden]{display:none}#lampBtn,#doorBtn{display:none!important}')
@@ -71,5 +71,22 @@ rep("say(`Empty · ${TOUCH?'hold CLOSE':'press C'} to shut the door so guards do
 rep("say('Open! Press E to take the gold',2.5)","say(P.lvl===LV-1?'Open! Press E to take the gold':'Open! Press E to take the cash',2.5)")
 # cash floors: the painted gold inside the vault is tinted to banknote green
 rep("if(!v.left){c.fillStyle='rgba(28,24,18,.9)'","if(v.lvl<LV-1&&v.left){c.fillStyle='rgba(40,120,70,.5)';c.fillRect(x-88,cy-90,176,178)}if(!v.left){c.fillStyle='rgba(28,24,18,.9)'")
+# ---- the Bay 48 fund: 2% of every fee paid goes into a fund; the sealed bay on floor 10 is unlocked in 1 block out of 20;
+# whoever carries its strongbox out takes the fund. Door values are 2 points lower to pay for it (base.json).
+rep("salt:typeof s.salt==='string'&&/^[0-9a-f]{16}$/.test(s.salt)?s.salt:null};","salt:typeof s.salt==='string'&&/^[0-9a-f]{16}$/.test(s.salt)?s.salt:null,fund:Number.isFinite(s.fund)?clamp(s.fund,0,1e9):0};")
+rep("save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.lootL=s.lootL;","save.pts=s.pts;save.ledger=s.ledger;save.runs=s.runs;save.fund=s.fund||0;save.lootL=s.lootL;")
+rep("guards=[];const per=","shift.prize=RS()<.05&&!save.looted.m[99];guards=[];const per=")
+rep("if(v.nine){say('BAY 48 · sealed. Something is knocking.',.2);","if(v.nine&&shift.prize&&!P.prize){const fd=Math.round(save.fund||0).toLocaleString();if(P.kg+2>CAP){P.grab=0;say('BAY 48 is unlocked · the strongbox weighs 2 kg and your bag is full · Q drops the bag',.2)}else if(A){act=true;P.grab+=dt/5;P.prog=[P.grab,'BAY 48'];say('Dragging the strongbox out…',.2);if(P.grab>=1){P.grab=0;P.prize=true;P.kg+=2;sfx.clink();shake=3;float(v.x,f-200,'THE BAY 48 FUND','#e3a845');say(`You have the Bay 48 strongbox · ${fd} if you get it out`,4)}}else{P.grab=0;say(`BAY 48 is unlocked this block · hold E to take the strongbox · the fund holds ${fd}`,.2)}}\n   else if(v.nine){say(P.prize?'BAY 48 · empty. You have what was in it.':'BAY 48 · sealed. Something is knocking.',.2);")
+rep("function dropBag(){if(mode!=='run'||!P||P.val<=0)return;","function dropBag(){if(mode!=='run'||!P||(P.val<=0&&!P.prize))return;P.prize=false;")
+rep("if(keys.drop&&P.val>0&&P.st!=='lift')","if(keys.drop&&(P.val>0||P.prize)&&P.st!=='lift')")
+rep("if(kind==='out'){haul=P.val;if(haul<=0)kind='empty'}","let prize=0;if(kind==='out'&&P.prize){const s=readSave();prize=Math.max(0,Math.round(s?s.fund:(save.fund||0)));save.fund=0;save.looted.m[99]=1}if(kind==='out'){haul=P.val+prize;if(haul<=0)kind='empty'}")
+rep("if(kind==='void')refund=runCost;","if(kind==='void')refund=runCost;else save.fund=(save.fund||0)+(runCost-refund)*.02;")
+rep("const fl=FLAVOR[kind];","if(prize)$('rS').textContent+=` · that includes the Bay 48 fund, ${prize.toLocaleString()}`;const fl=FLAVOR[kind];")
+rep("${keys.sneak?' · <b>SNEAKING</b>':''}","${P.prize?' · <b>BAY 48 STRONGBOX</b>':''}")
+rep("const t=v.nine?'SEALED':","const t=v.nine?(shift&&shift.prize&&!(P&&P.prize)?'UNLOCKED':'SEALED'):")
+rep('<div class="row">Your points <b id="bPts">2000</b></div>','<div class="row">Your points <b id="bPts">2000</b></div>\n  <div class="row" style="display:block">Bay 48 fund <b id="bFund" class="gold" style="float:right">0</b><small style="display:block;color:var(--dim);font-size:15px">2% of every run fee. Bay 48 on floor 10 is unlocked about 1 block in 20, and you only find out down there.</small></div>')
+rep("$('bPts').textContent=save.pts.toLocaleString();","$('bPts').textContent=save.pts.toLocaleString();$('bFund').textContent=Math.round(save.fund||0).toLocaleString();")
+rep("  <li>The number over a door is what that vault holds right now. You can read it standing at the door.","  <li>2% of every run fee goes into the Bay 48 fund, shown on the board. Bay 48 is the sealed door in the middle of floor 10. About 1 block in 20 it is unlocked, and nothing tells you until you stand in front of it. Carry its strongbox (2 kg) to the street and the whole fund is yours.</li>\n  <li>The number over a door is what that vault holds right now. You can read it standing at the door.")
+rep("window.__vh={get P(){return P},","window.__vh={get P(){return P},get shift(){return shift},get save(){return save},")
 open(ROOT+'/shaft/index.html','w',encoding='utf-8').write(s)
 print('ok',len(s))
