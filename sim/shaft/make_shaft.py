@@ -1,4 +1,4 @@
-# Builds shaft/index.html (no guards, no hoist, cash above and gold on floor 10) from vault/index.html.
+# Builds shaft/index.html (no guards, cash above, gold and a freight hoist that takes 35% on floor 10) from vault/index.html.
 # Every replacement is asserted, so a change in the guard version that breaks one is noticed here.
 import re,sys,json,os
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -14,7 +14,7 @@ rep("You sneak down a ladder into vaults under a city, drill vault doors, grab g
 rep("im.src='art/'","im.src='../vault/art/'")
 rep("fetch('snd/'","fetch('../vault/snd/'");rep("fetch('snd/radio'","fetch('../vault/snd/radio'")
 rep('vaulthours.v1','vaulthours.shaft.v1',3); rep('vaulthours.run','vaulthours.shaft.run',3)
-rep("const BUILD='Build 13 Dec 2026 c'","const BUILD='Shaft build 13 Dec 2026 c · no guards'")
+rep("const BUILD='Build 13 Dec 2026 c'","const BUILD='Shaft build 13 Dec 2026 d · no guards'")
 # ---- page text
 rep("For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.","The night guards were let go in the same cuts as the clerks, so nobody walks the floors now. The building guards itself: when the bell rings, the doors seal on whoever is still down there.")
 rep('#doorBtn[hidden]{display:none}','#doorBtn[hidden]{display:none}#lampBtn,#doorBtn{display:none!important}')
@@ -58,10 +58,6 @@ rep("function toggleLamp(){if(mode!=='run'||!P)return;","function toggleLamp(){r
 rep(",KeyQ:'drop',ShiftLeft:'sneak',ShiftRight:'sneak'}",",KeyQ:'drop'}")
 rep("(TOUCH?'▼ to climb down · your headlamp is off (L)':'W / S to climb down · headlamp is off, L turns it on')","(TOUCH?'▼ to climb down':'W / S to climb down')")
 rep("say(TOUCH?'Find a vault door · L toggles your lamp':'Find a vault door · L toggles your lamp',.2)","say('Find a vault door',.2)")
-rep("if(P.lvl===LV-1&&P.x<CORR0+56&&!v){","if(false){")
-rep("&&!(P.lvl===LV-1&&P.x<CORR0+56))say('Nothing to drill here',.2)",")say('Nothing to drill here',.2)")
-rep("{const x0=4,w=48,y0=GROUND-70","if(0){const x0=4,w=48,y0=GROUND-70")
-rep("hsee=vis(LIFTX,hcy,400)","hsee=false")
 rep("const wg=+(1.4+P.lvl*.6).toFixed(1);","const gold=P.lvl===LV-1,wg=gold?7.5:+(.5+P.lvl*.25).toFixed(2);")
 rep("P.prog=[P.grab,'BAR '+(5-v.left)+'/4']","P.prog=[P.grab,(gold?'BAR ':'BUNDLE ')+(5-v.left)+'/4']")
 rep("say(`Vault empty · ${TOUCH?'CLOSE':'C'} to shut the door`,2)","say('Vault empty',2)")
@@ -93,5 +89,13 @@ rep('<div class="row">Your points <b id="bPts">2000</b></div>','<div class="row"
 rep("$('bPts').textContent=save.pts.toLocaleString();","$('bPts').textContent=save.pts.toLocaleString();$('bFund').textContent=Math.round(save.fund||0).toLocaleString();")
 rep("  <li>The number over a door is what that vault holds right now. You can read it standing at the door.","  <li>2% of every run fee goes into the Bay 48 fund, shown on the board. Bay 48 is the sealed door in the middle of floor 10. About 1 block in 20 it is unlocked, and nothing tells you until you stand in front of it. Carry its strongbox (2 kg) to the street and the whole fund is yours.</li>\n  <li>The number over a door is what that vault holds right now. You can read it standing at the door.")
 rep("window.__vh={get P(){return P},","window.__vh={get P(){return P},get shift(){return shift},get save(){return save},")
+# ---- freight hoist on floor 10: the operator takes 35% of everything carried up, the Bay 48 strongbox included (13 Dec 2026)
+rep("if(P.y<=GROUND+1){P.y=GROUND;P.st='out';endRun('out')}return}","if(P.y<=GROUND+1){P.y=GROUND;P.st='out';P.hoisted=true;endRun('out')}return}")
+rep("if(kind==='out'){haul=P.val+prize;if(haul<=0)kind='empty'}","let cut=0;if(kind==='out'){haul=P.val+prize;if(P.hoisted&&haul>0){cut=Math.round(haul*.35);haul-=cut}if(haul<=0)kind='empty'}")
+rep("if(prize)$('rS').textContent+=` · that includes the Bay 48 fund, ${prize.toLocaleString()}`;","if(prize)$('rS').textContent+=` · that includes the Bay 48 fund, ${prize.toLocaleString()}`;if(cut)$('rS').textContent+=` · the hoist operator took 35%, ${cut.toLocaleString()}`;")
+rep("say(`Freight hoist · hold E to start · ${RIDE} s to the street`,.2)","say(`Freight hoist · hold E to start · ${RIDE} s to the street · the operator takes 35% of your bag`,.2)")
+rep("say('Starting the hoist… the motor is loud',.2)","say('Starting the hoist…',.2)")
+rep("  <li>A heavy bag slows you down, on the ladders too.","  <li>Floor 10 has a freight hoist at the far end from the ladder. Hold <kbd>E</kbd> for 4 seconds to start it; it rides to the street in 50 seconds and stops nowhere else. The operator takes 35% of everything you carry up, the Bay 48 strongbox included. If the bell rings during the ride, the hoist stops and you are sealed in.</li>\n  <li>A heavy bag slows you down, on the ladders too.")
+rep("<li>There are 10 floors and one way in and out.","<li>There are 10 floors. The way in and out is the ladders.")
 open(ROOT+'/shaft/index.html','w',encoding='utf-8').write(s)
 print('ok',len(s))

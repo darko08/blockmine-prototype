@@ -155,7 +155,8 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
  </ul>
  <h3>GETTING AROUND</h3>
  <ul>
-  <li>There are 10 floors and one way in and out. The ladder down is at the far end of each floor, behind a locked gate: hold <kbd>E</kbd> to pick it.</li>
+  <li>There are 10 floors. The way in and out is the ladders. The ladder down is at the far end of each floor, behind a locked gate: hold <kbd>E</kbd> to pick it.</li>
+  <li>Floor 10 has a freight hoist at the far end from the ladder. Hold <kbd>E</kbd> for 4 seconds to start it; it rides to the street in 50 seconds and stops nowhere else. The operator takes 35% of everything you carry up, the Bay 48 strongbox included. If the bell rings during the ride, the hoist stops and you are sealed in.</li>
   <li>A heavy bag slows you down, on the ladders too. Hold <kbd>Q</kbd> for a second to drop it.</li>
  </ul>
  <h3>CONTROLS</h3>
@@ -220,7 +221,7 @@ const LIFTX=28, RIDE=50, HOIST=4;   // freight hoist: bottom floor only, far end
 const LEND=l=>l===LV-1?96:160;   // left end of a floor that guards can see into and reach: the stair door, except on the bottom floor, where the hoist end is open
 const GEND=176;
 // shown on the title and on the board, so anyone can tell which build they are playing. Change it with every release.
-const BUILD='Shaft build 13 Dec 2026 c · no guards';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
+const BUILD='Shaft build 13 Dec 2026 d · no guards';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const mix=(c1,c2,t)=>{const a=parseInt(c1.slice(1),16),b=parseInt(c2.slice(1),16);const r=Math.round(lerp(a>>16,b>>16,t)),g=Math.round(lerp(a>>8&255,b>>8&255,t)),bl=Math.round(lerp(a&255,b&255,t));return `rgb(${r},${g},${bl})`};
@@ -329,7 +330,7 @@ function buildWorld(){
   for(let y=t0+10;y<b0;y+=20){g.fillStyle='#4a4033';g.fillRect(x-18,y,36,3);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-18,y+3,36,1)}}
  g.fillStyle='#1c2128';g.fillRect(SHAFT-30,GROUND-4,60,6);
  // freight hoist: its own shaft left of the stair well, from the bottom floor straight to the street; it stops nowhere in between
- if(0){const x0=4,w=48,y0=GROUND-70,y1=floorY(LV-1)+16,f=floorY(LV-1);let hg=g.createLinearGradient(x0,0,x0+w,0);hg.addColorStop(0,'#040506');hg.addColorStop(.5,'#0c0f13');hg.addColorStop(1,'#040506');g.fillStyle=hg;g.fillRect(x0,y0,w,y1-y0);
+ {const x0=4,w=48,y0=GROUND-70,y1=floorY(LV-1)+16,f=floorY(LV-1);let hg=g.createLinearGradient(x0,0,x0+w,0);hg.addColorStop(0,'#040506');hg.addColorStop(.5,'#0c0f13');hg.addColorStop(1,'#040506');g.fillStyle=hg;g.fillRect(x0,y0,w,y1-y0);
   g.fillStyle='#2a2f36';g.fillRect(x0,y0,3,y1-y0);g.fillRect(x0+w-3,y0,3,y1-y0);
   g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1;for(let y=y0+20;y<y1-40;y+=54){g.beginPath();g.moveTo(x0+3,y);g.lineTo(x0+w-3,y+30);g.stroke()}
   g.fillStyle='#232931';g.fillRect(x0-2,y0-8,w+4,10);g.fillStyle='#3b3328';g.fillRect(x0+w/2-9,y0-20,18,14);
@@ -439,7 +440,7 @@ function startRun(){
 }
 function endRun(kind){
  if(mode!=='run')return;sfx.drillOff();
- let haul=0,refund=0;let prize=0;if(kind==='out'&&P.prize){const s=readSave();prize=Math.max(0,Math.round(s?s.fund:(save.fund||0)));save.fund=0;save.looted.m[99]=1}if(kind==='out'){haul=P.val+prize;if(haul<=0)kind='empty'}
+ let haul=0,refund=0;let prize=0;if(kind==='out'&&P.prize){const s=readSave();prize=Math.max(0,Math.round(s?s.fund:(save.fund||0)));save.fund=0;save.looted.m[99]=1}let cut=0;if(kind==='out'){haul=P.val+prize;if(P.hoisted&&haul>0){cut=Math.round(haul*.35);haul-=cut}if(haul<=0)kind='empty'}
  if(kind==='out'||kind==='empty')refund=Math.min(charges,P.extra)*EXTRA;
  if(kind==='void')refund=runCost;else save.fund=(save.fund||0)+(runCost-refund)*.02;   // the bell rang before he ever went down: nothing was risked, the run is returned
  if(sealing>0){sealing=0;doorClose=0;hatch=0}   // out or caught during the 3 seconds: the seal must not carry into the next run
@@ -449,7 +450,7 @@ function endRun(kind){
  const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN',void:'TOO LATE'}[kind];$('rL').textContent=kind==='void'?'YOU NEVER WENT DOWN':P.deep<1?'YOU NEVER LEFT THE LADDER':'DEEPEST · FLOOR '+P.deep;
  $('rT').textContent=T2;$('rT').style.color=kind==='out'?'#e3a845':kind==='empty'||kind==='void'?'#d8dde3':'#d9473b';
  $('rS').textContent=kind==='out'?`Haul ${haul.toLocaleString()} · run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net>0?'+':''}${net.toLocaleString()}`:kind==='void'?`The bell rang before you went down · run cost ${runCost} returned`:kind==='empty'?`Run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net}`:`Run cost ${runCost} lost${P.val?' · '+P.val.toLocaleString()+' left below':''}`;
- if(prize)$('rS').textContent+=` · that includes the Bay 48 fund, ${prize.toLocaleString()}`;const fl=FLAVOR[kind];$('rF').textContent=(kind==='out'&&net<0&&P.deep<=1&&save.runs<=5)?'One door on the first floor rarely covers the run. Deeper doors hold more, and extra drill charges open more of them.':fl[Math.random()*fl.length|0];
+ if(prize)$('rS').textContent+=` · that includes the Bay 48 fund, ${prize.toLocaleString()}`;if(cut)$('rS').textContent+=` · the hoist operator took 35%, ${cut.toLocaleString()}`;const fl=FLAVOR[kind];$('rF').textContent=(kind==='out'&&net<0&&P.deep<=1&&save.runs<=5)?'One door on the first floor rarely covers the run. Deeper doors hold more, and extra drill charges open more of them.':fl[Math.random()*fl.length|0];
  if(kind==='caught')sfx.caught();
  show('result');
 }
@@ -604,7 +605,7 @@ function updPlayer(dt){
  if(P.st==='climb'&&P.seg===0&&P.y>GROUND+70)P.peek=true;
  if(P.st==='lift'){const v=(floorY(LV-1)-GROUND)/RIDE,ny=P.y-v*dt;if(Math.floor(ny/90)!==Math.floor(P.y/90))sfx.rung();P.y=ny;P.x=LIFTX;P.lvl=-1;
   {const left=Math.max(0,Math.ceil((P.y-GROUND)/v));say(sealing>0?((P.y-GROUND)/v<=sealing?`Hoist · ${left} s to the street · it will make it`:`The bell · the hoist stops in ${Math.ceil(sealing)} s`):`Freight hoist · ${left} s to the street`,.2)}
-  if(P.y<=GROUND+1){P.y=GROUND;P.st='out';endRun('out')}return}
+  if(P.y<=GROUND+1){P.y=GROUND;P.st='out';P.hoisted=true;endRun('out')}return}
  if(P.st==='climb'){
   const sg=P.seg,top=segTop(sg),bot=floorY(sg);P.x=segX(sg);
   const vy=(D?1:0)-(U?1:0);
@@ -652,14 +653,14 @@ function updPlayer(dt){
    }else{P.grab=0;say('Empty',.2)}
   }
   if(!P.drilling)sfx.drillOff();
-  if(A&&!v&&!(dnX!==null&&Math.abs(P.x-dnX)<90))say('Nothing to drill here',.2);
+  if(A&&!v&&!(dnX!==null&&Math.abs(P.x-dnX)<90)&&!(P.lvl===LV-1&&P.x<CORR0+56))say('Nothing to drill here',.2);
   // the freight hoist, at the far end of the bottom floor
-  if(false){
+  if(P.lvl===LV-1&&P.x<CORR0+56&&!v){
    if(sealing>0)say('The hoist is dead: the bell has rung',.2);
-   else if(A&&!mv){act=true;P.hoistP=(P.hoistP||0)+dt/HOIST;P.prog=[P.hoistP,'HOIST'];say('Starting the hoist… the motor is loud',.2);
+   else if(A&&!mv){act=true;P.hoistP=(P.hoistP||0)+dt/HOIST;P.prog=[P.hoistP,'HOIST'];say('Starting the hoist…',.2);
     P.noiseK-=dt;if(P.noiseK<=0){P.noiseK=.8;noise(P.lvl,P.x,520);sfx.grind(.4)}
     if(P.hoistP>=1){P.st='lift';P.x=LIFTX;P.y=f;P.crouch=false;P.lvl=-1;sfx.grind(2);float(LIFTX+70,f-130,'hoist running','#e3a845');return}}
-   else{P.hoistP=0;if(!mv)say(`Freight hoist · hold E to start · ${RIDE} s to the street`,.2)}}
+   else{P.hoistP=0;if(!mv)say(`Freight hoist · hold E to start · ${RIDE} s to the street · the operator takes 35% of your bag`,.2)}}
   if(mv){keys.close=false;P.auto=null}
   if(mv&&!act){
    P.crouch=false;P.face=mv;const sp=(S?70:165)*k;let nx=P.x+mv*sp*dt;
@@ -847,7 +848,7 @@ function draw(){
  const showG=mode==='run';
  const seeG=g=>!!P&&(P.st==='walk'?g.lvl===P.lvl:P.st==='climb'?(g.lvl===P.seg||g.lvl===P.seg-1):false);
  if(showG)for(const g of guards)if(seeG(g)&&vis(g.x,floorY(g.lvl),120))drawGuard(c,g);
-  const hcy=(mode==='run'&&P&&P.st==='lift')?P.y:floorY(LV-1),hsee=false;
+  const hcy=(mode==='run'&&P&&P.st==='lift')?P.y:floorY(LV-1),hsee=vis(LIFTX,hcy,400);
   if(hsee){c.strokeStyle='#474e57';c.lineWidth=2;c.beginPath();c.moveTo(LIFTX,GROUND-62);c.lineTo(LIFTX,hcy-94);c.stroke();c.fillStyle='#12161a';c.fillRect(LIFTX-22,hcy-94,44,94);c.fillStyle='#2f363e';c.fillRect(LIFTX-24,hcy-4,48,5);c.fillRect(LIFTX-24,hcy-97,48,5)}
   if(mode==='run'&&P){drawRunner(c,P.x,P.y,P);
    if(hsee){c.strokeStyle='rgba(120,130,142,.85)';c.lineWidth=1.5;for(const bx of [-21,-11,0,11,21]){c.beginPath();c.moveTo(LIFTX+bx,hcy-94);c.lineTo(LIFTX+bx,hcy-2);c.stroke()}}
