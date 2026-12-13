@@ -195,7 +195,9 @@ const topY=i=>SURF+i*LH, ceilY=i=>topY(i)+34, floorY=i=>topY(i)+LH-40;
 const VX=[520,1060,1600,2140,2680], AX=[300,655,790,1195,1330,1735,1870,2275,2410,2800,2900];
 // floor 10 was 1130 until the freight hoist (Dec 11): with a ride out, 960 keeps a fast player under 100 (sim/lift10.py)
 const BASE=[265,295,345,390,445,525,625,725,875,960], DRILLT=BASE.map((_,i)=>+(3.05+.45*i).toFixed(2));
-const ACTS=[{n:'QUIET NIGHT',m:.82,g:0,f:[62,78]},{n:'BUSY AFTERNOON',m:.95,g:1,f:[80,93]},{n:'SETTLEMENT RUSH',m:1,g:2,f:[93,99]}];
+// m scales door values with the shift on floors 1 to 9, d on floor 10. With the hoist a fast player beat 100 on floor 10 on quiet and busy shifts (125 and 116 back per 100)
+// and could tell the shift from inside; 0.62 / 0.76 / 1.0 puts every shift under 100 (playtest 13 Dec, 150 runs each: 96 / 92 / 67).
+const ACTS=[{n:'QUIET NIGHT',m:.82,d:.62,g:0,f:[62,78]},{n:'BUSY AFTERNOON',m:.95,d:.76,g:1,f:[80,93]},{n:'SETTLEMENT RUSH',m:1,d:1,g:2,f:[93,99]}];
 const FLAVOR={out:['Nobody up top heard a thing.','The drawer under the tea towels is full again.','Tomorrow you will tell yourself it was the last time.','You counted it twice on the ladder. Old habit.'],
  caught:['A torch found your face. The bag stays down there.','Some of the guards were clerks once. Not this one.'],
  sealed:['A new block, the bell rang, and you were still below when the doors met their frames.','The bell rang. You were still below. The Clearing keeps something of everyone; tonight it kept you.'],
@@ -207,7 +209,7 @@ const LIFTX=28, RIDE=50, HOIST=4;   // freight hoist: bottom floor only, far end
 const LEND=l=>l===LV-1?96:160;   // left end of a floor that guards can see into and reach: the stair door, except on the bottom floor, where the hoist end is open
 const GEND=176;
 // shown on the title and on the board, so anyone can tell which build they are playing. Change it with every release.
-const BUILD='Build 13 Dec 2026 · launch fixes';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
+const BUILD='Build 13 Dec 2026 b · launch fixes';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const mix=(c1,c2,t)=>{const a=parseInt(c1.slice(1),16),b=parseInt(c2.slice(1),16);const r=Math.round(lerp(a>>16,b>>16,t)),g=Math.round(lerp(a>>8&255,b>>8&255,t)),bl=Math.round(lerp(a&255,b&255,t));return `rgb(${r},${g},${bl})`};
@@ -406,7 +408,7 @@ function newShift(){
  RS=seeded(shiftSeed(hash));
  const r0=RS(),a=ACTS[r0<.3?0:r0<.72?1:2];
  shift={act:a,fill:Math.round(R(a.f[0],a.f[1]))};
- vaults=[];for(let i=0;i<LV;i++)VX.forEach((x,k)=>{const nine=(i===LV-1&&k===2);vaults.push({lvl:i,x,nine,base:BASE[i]*a.m*(.8+RS()*.45),left:4,drill:0,charged:false,open:false,oa:0,dig:(Math.random()*1e6|0)})});
+ vaults=[];for(let i=0;i<LV;i++)VX.forEach((x,k)=>{const nine=(i===LV-1&&k===2);vaults.push({lvl:i,x,nine,base:BASE[i]*(i===LV-1?a.d:a.m)*(.8+RS()*.45),left:4,drill:0,charged:false,open:false,oa:0,dig:(Math.random()*1e6|0)})});
  if(!Array.isArray(save.lootL))save.lootL=[];let lt=save.lootL.find(l=>l.h===hash);if(!lt){lt={h:hash,m:{}};save.lootL.unshift(lt);save.lootL=save.lootL.slice(0,4)}save.looted=lt;vaults.forEach((v,j)=>{const l=save.looted.m[j];if(l!==undefined){v.left=l;v.broken=true;v.charged=true;v.drill=1}});
  guards=[];const per=Array.from({length:LV},(_,i)=>{const g=1+Math.floor((i+1)/4);return a.g===0?Math.max(1,g-1):a.g===1?g:g+1});
  for(let i=0;i<LV;i++){const n=per[i];for(let k=0;k<n;k++){const span=(WW-600)/n;const mn=300+k*span-(k?40:0),mx=300+(k+1)*span+(k<n-1?40:0);const jit=RS()*120-60;guards.push({lvl:i,x:mn+RS()*(mx-mn),dir:RS()<.5?1:-1,mn:Math.max(280,mn+jit),mx:Math.min(WW-280,mx+jit),sp:48+RS()*12,st:'patrol',tm:0,sus:0,ang:.1,seed:R(0,9),ph:0,tx:0,alerted:false,bub:0})}}
@@ -507,7 +509,7 @@ function update(dt){
    if(best&&radio(clamp(1-bd/1300,.12,1)))float(best.x,floorY(best.lvl)-112,'kssht…','rgba(200,208,216,.7)')}}
  if(!useLive()&&T>=nextBell&&sealing<=0){scheduleBell();ringBell()}
  if(sealing>0){sealing-=dt;doorClose=clamp((3-sealing)/2.4,0,1);hatch=clamp((3-sealing)/3,0,1);
-  if(sealing<=0){sealing=0;if(mode==='run'&&P.st!=='out'){const lastLadder=P.st==='climb'&&P.seg===0;endRun(lastLadder?(P.down?'out':'void'):'sealed')}setTimeout(()=>{if(sealing<=0){doorClose=0;hatch=0}},400)}}
+  if(sealing<=0){sealing=0;if(mode==='run'&&P.st!=='out'){const lastLadder=P.st==='climb'&&P.seg===0;endRun(lastLadder?((P.down||P.peek)?'out':'void'):'sealed')}setTimeout(()=>{if(sealing<=0){doorClose=0;hatch=0}},400)}}
  shake=Math.max(0,shake-dt*12);
  // guards
  for(const g of guards)updGuard(g,dt);
@@ -588,6 +590,7 @@ function updPlayer(dt){
  const L=keys.left,Rt=keys.right,U=keys.up,D=keys.down,A=keys.act,S=keys.sneak;
  const k=sf();let act=false;P.drilling=null;P.prog=null;
  if(keys.drop&&P.val>0&&P.st!=='lift'){P.dropT=(P.dropT||0)+dt;P.prog=[P.dropT,'DROP'];say('Keep holding to drop the bag…',.2);if(P.dropT>=1){P.dropT=0;keys.drop=false;dropBag()}}else P.dropT=0;
+ if(P.st==='climb'&&P.seg===0&&P.y>GROUND+70)P.peek=true;
  if(P.st==='lift'){const v=(floorY(LV-1)-GROUND)/RIDE,ny=P.y-v*dt;if(Math.floor(ny/90)!==Math.floor(P.y/90))sfx.rung();P.y=ny;P.x=LIFTX;P.lvl=-1;
   {const left=Math.max(0,Math.ceil((P.y-GROUND)/v));say(sealing>0?(left<=Math.ceil(sealing)?`Hoist · ${left} s to the street · it will make it`:`The bell · the hoist stops in ${Math.ceil(sealing)} s`):`Freight hoist · ${left} s to the street`,.2)}
   if(P.y<=GROUND+1){P.y=GROUND;P.st='out';endRun('out')}return}
@@ -830,7 +833,8 @@ function draw(){
  c.fillStyle='rgba(230,225,210,.32)';for(const m of motes){const mx=m.x+Math.sin(T*.3+m.p)*20,my=m.y+Math.sin(T*.2+m.p*2)*14;if(vis(mx,my,4))c.fillRect(mx,my,1.3,1.3)}
  // guards are shown only once you are inside: the board and the title must not give away where they are or how they walk
  const showG=mode==='run';
- if(showG)for(const g of guards)if(vis(g.x,floorY(g.lvl),120))drawGuard(c,g);
+ const seeG=g=>!!P&&(P.st==='walk'?g.lvl===P.lvl:P.st==='climb'?(g.lvl===P.seg||g.lvl===P.seg-1):false);
+ if(showG)for(const g of guards)if(seeG(g)&&vis(g.x,floorY(g.lvl),120))drawGuard(c,g);
   const hcy=(mode==='run'&&P&&P.st==='lift')?P.y:floorY(LV-1),hsee=vis(LIFTX,hcy,400);
   if(hsee){c.strokeStyle='#474e57';c.lineWidth=2;c.beginPath();c.moveTo(LIFTX,GROUND-62);c.lineTo(LIFTX,hcy-94);c.stroke();c.fillStyle='#12161a';c.fillRect(LIFTX-22,hcy-94,44,94);c.fillStyle='#2f363e';c.fillRect(LIFTX-24,hcy-4,48,5);c.fillRect(LIFTX-24,hcy-97,48,5)}
   if(mode==='run'&&P){drawRunner(c,P.x,P.y,P);
@@ -852,7 +856,7 @@ function draw(){
  hole(80,floorY(LV-1)-70,130,.5);
  if(mode==='run'&&P&&P.st==='lift')hole(LIFTX+6,P.y-50,150,.8);   // a lamp on the cage, so the ride can be seen   // a work light at the hoist, so it can be found
  for(const v of vaults){if(v.oa>.02)hole(v.x,floorY(v.lvl)-90,210,.85*v.oa);if(v.nine)hole(v.x,floorY(v.lvl)-180,40,.4)}
- if(showG)for(const g of guards){const [ox,oy]=torch(g);cone(ox,oy,g.ang,360,.3,.92,g.dir);hole(g.x,floorY(g.lvl)-40,46,.35)}
+ if(showG)for(const g of guards){if(!seeG(g))continue;const [ox,oy]=torch(g);cone(ox,oy,g.ang,360,.3,.92,g.dir);hole(g.x,floorY(g.lvl)-40,46,.35)}
  if(mode==='run'&&P){const hy=P.y-(P.st==='climb'?74:P.crouch?40:P.drilling?52:78);if(P.lamp){cone(P.x+(ART.run?11:8)*P.face,hy+(rigOk('run')&&P.st==='walk'&&!P.crouch?-4:0),.12,340,.36,.95,P.face);hole(P.x,P.y-40,150,.8)}else hole(P.x,P.y-40,58,.5)}
  for(const sp of sparks)hole(sp.x,sp.y,40,.5);
  if(sealing>0){const b=.5+.5*Math.sin(T*9);for(let i=0;i<LV;i++)for(let x=300;x<WW-200;x+=520)hole(x,ceilY(i)+40,240,.5*b)}
@@ -863,7 +867,7 @@ function draw(){
  for(const l of lamps){const w=l.warm>.4;glow(l.x,ceilY(l.lvl)+34,70,w?`rgba(255,170,80,${.22*l.on})`:`rgba(150,180,230,${.18*l.on})`);glow(l.x,ceilY(l.lvl)+130,210,w?`rgba(255,150,60,${.07*l.on})`:`rgba(110,140,190,${.05*l.on})`);if(vis(l.x,floorY(l.lvl),140)){const fy=floorY(l.lvl)+5;const fg=c.createRadialGradient(l.x,fy,0,l.x,fy,130);fg.addColorStop(0,w?`rgba(255,170,90,${.16*l.on})`:`rgba(160,190,240,${.13*l.on})`);fg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=fg;c.save();c.translate(l.x,fy);c.scale(1,.08);c.translate(-l.x,-fy);c.fillRect(l.x-130,fy-130,260,260);c.restore()}}
  for(let i=0;i<LV;i++)glow(doorX(i),ceilY(i)+26,40,'rgba(255,40,30,.35)');
  for(const v of vaults)if(v.oa>.02)glow(v.x,floorY(v.lvl)-80,200,`rgba(255,170,60,${(.22*v.oa).toFixed(3)})`);
- if(showG)for(const g of guards){const [ox,oy]=torch(g);if(!vis(ox,oy,360))continue;const gr=c.createRadialGradient(ox,oy,0,ox,oy,340);const red=g.sus>.4;gr.addColorStop(0,red?'rgba(255,120,90,.2)':'rgba(255,245,215,.16)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.beginPath();c.moveTo(ox,oy);const b=g.dir>0?g.ang:Math.PI-g.ang;c.arc(ox,oy,340,b-.28,b+.28);c.closePath();c.fill();glow(ox,oy,10,'rgba(255,250,230,.9)')}
+ if(showG)for(const g of guards){if(!seeG(g))continue;const [ox,oy]=torch(g);if(!vis(ox,oy,360))continue;const gr=c.createRadialGradient(ox,oy,0,ox,oy,340);const red=g.sus>.4;gr.addColorStop(0,red?'rgba(255,120,90,.2)':'rgba(255,245,215,.16)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.beginPath();c.moveTo(ox,oy);const b=g.dir>0?g.ang:Math.PI-g.ang;c.arc(ox,oy,340,b-.28,b+.28);c.closePath();c.fill();glow(ox,oy,10,'rgba(255,250,230,.9)')}
  if(mode==='run'&&P&&P.lamp){const hy=P.y-(P.st==='climb'?74:P.crouch?40:P.drilling?52:78);glow(P.x+8*P.face,hy,8,'rgba(255,250,230,.9)');const gr=c.createRadialGradient(P.x,hy,0,P.x,hy,280);gr.addColorStop(0,'rgba(255,240,210,.1)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.beginPath();c.moveTo(P.x,hy);const b=P.face>0?.12:Math.PI-.12;c.arc(P.x,hy,280,b-.32,b+.32);c.closePath();c.fill()}
  for(const sp of sparks){c.fillStyle=`rgba(255,${150+Math.random()*90|0},60,${Math.min(1,sp.l*2)})`;c.fillRect(sp.x,sp.y,2.4,2.4);glow(sp.x,sp.y,10,'rgba(255,140,40,.25)')}
  if(sealing>0){const b=.5+.5*Math.sin(T*9);for(let i=0;i<LV;i++)for(let x=300;x<WW-200;x+=520){glow(x,ceilY(i)+40,220,`rgba(255,140,20,${.22*b})`);c.fillStyle=`rgba(255,170,40,${.6+.4*b})`;c.fillRect(x-5,ceilY(i)+30,10,8)}}

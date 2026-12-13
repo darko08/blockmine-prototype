@@ -57,6 +57,13 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
   - Save: hand-edited or old save data can no longer stop the page; two tabs follow each other's points; a run left by reloading shows in the ledger as LEFT.
   - Small: key repeat on L, "101%", the full-bag prompt, a favicon, and a slow machine no longer slows the game clock.
 
+- Vault Hours, floor-10 values by shift (Dec 13), from a re-measure on the Dec 12 build (scripted players, 180 careful and 150 fast floor-10 runs, plus replays of floors 1 to 8):
+  - With the hoist a fast, risk-taking player returned 105 per 100 on floor 10 as shifts come (quiet 125, busy 116, rush 68); a careful player 72. No other floor was above 88 on any shift (floor 1: 82-83, floor 3: 73-78, floor 4: 66-77, floor 6: 55-66, floor 8: 40-57).
+  - Hiding the board did not stop shift picking: from the first ladder a large window showed the guards on the floors below, waiting there for the bell refunded the run, and a second run in a block already known to be quiet returned 114.
+  - Fix, replayed 150 runs each in a test page: floor-10 door values now scale with the shift by 0.62 / 0.76 / 1.0 (floors 1 to 9 keep 0.82 / 0.95 / 1.0). Fast player 96 / 92 / 67, weighted 86; careful 72 / 67 / 28, weighted 58. The alternatives needed to reach the same ceiling (door 960 to 770, hoist ride 185 s, 20% hoist fee) all left the careful player at 58 or worse.
+  - Also: guards and their beams are drawn only on the floor the player is on (on a ladder, the two floors it joins); the bell refund applies only to a player who never left the street.
+  - Shared pot, simulated from the same runs (`sim/playtest_dec13/pot.py`, 93% of each fee into the pot, a win pays in proportion to the pot): the pot settles near 33 run fees for 2 to 30 players and the house cannot lose, but fast players take 102-110 per 100 while careful players get 75-79 and are broke in about 12 days; a seed is paid out within a week, mostly to the fast players.
+
 - Vault Hours, launch fixes (Dec 13), from a launch-readiness playtest on desktop and phone sizes:
   - The street ladder stays open for the full 3 seconds after the bell (it refused you after 1.8 s), and the prompt says how long is left.
   - Phones: the prompt sits under the HUD and wraps, so it no longer covers the player in landscape or runs off the screen in portrait; HUD lines that crossed each other are gone; the sound button no longer sits on the title.
