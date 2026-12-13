@@ -14,7 +14,7 @@ rep("You sneak down a ladder into vaults under a city, drill vault doors, grab g
 rep("im.src='art/'","im.src='../vault/art/'")
 rep("fetch('snd/'","fetch('../vault/snd/'");rep("fetch('snd/radio'","fetch('../vault/snd/radio'")
 rep('vaulthours.v1','vaulthours.shaft.v1',3); rep('vaulthours.run','vaulthours.shaft.run',3)
-rep("const BUILD='Build 13 Dec 2026 c'","const BUILD='Shaft build 13 Dec 2026 b · no guards'")
+rep("const BUILD='Build 13 Dec 2026 c'","const BUILD='Shaft build 13 Dec 2026 c · no guards'")
 # ---- page text
 rep("For a few minutes it belongs to no one. Then the bell rings, and the doors seal on whoever is still down there.","The night guards were let go in the same cuts as the clerks, so nobody walks the floors now. The building guards itself: when the bell rings, the doors seal on whoever is still down there.")
 rep('#doorBtn[hidden]{display:none}','#doorBtn[hidden]{display:none}#lampBtn,#doorBtn{display:none!important}')
@@ -70,7 +70,12 @@ rep("say(`Press E to take all ${v.left} bars · ${fillNow()<1?'~':''}${(Math.rou
 rep("say(`Empty · ${TOUCH?'hold CLOSE':'press C'} to shut the door so guards don’t notice`,.2)","say('Empty',.2)")
 rep("say('Open! Press E to take the gold',2.5)","say(P.lvl===LV-1?'Open! Press E to take the gold':'Open! Press E to take the cash',2.5)")
 # cash floors: the painted gold inside the vault is tinted to banknote green
-rep("if(!v.left){c.fillStyle='rgba(28,24,18,.9)'","if(v.lvl<LV-1&&v.left){c.fillStyle='rgba(40,120,70,.5)';c.fillRect(x-88,cy-90,176,178)}if(!v.left){c.fillStyle='rgba(28,24,18,.9)'")
+# floors 1-9: the painted gold room is used only on floor 10; cash vaults are drawn in code (steel room, banknote bundles)
+rep("if(ART.inside){c.drawImage(ART.inside","if(ART.inside&&v.lvl===LV-1){c.drawImage(ART.inside")
+rep("let ig=c.createLinearGradient(0,cy-90,0,cy+88);ig.addColorStop(0,'#3a2a10');ig.addColorStop(1,'#1a1208');","const cash=v.lvl<LV-1;let ig=c.createLinearGradient(0,cy-90,0,cy+88);ig.addColorStop(0,cash?'#2a302c':'#3a2a10');ig.addColorStop(1,cash?'#121614':'#1a1208');")
+rep("for(let s=0;s<3;s++){const sy=cy-50+s*42;c.fillStyle='#4a3a20';c.fillRect(x-80,sy,160,4);",
+    "for(let s=0;s<3;s++){const sy=cy-50+s*42;c.fillStyle=cash?'#4a504c':'#4a3a20';c.fillRect(x-80,sy,160,4);if(cash){const n=Math.max(0,Math.min(6,Math.round(v.left*1.5-s)));for(let b=0;b<n;b++){const bx=x-74+b*25;for(let h=0;h<3;h++){const by=sy-9-h*9;c.fillStyle=h%2?'#a9c79a':'#bcd6a8';c.fillRect(bx,by,22,8);c.fillStyle='rgba(40,70,40,.55)';c.fillRect(bx,by+7,22,1);c.fillStyle='#e9dfc4';c.fillRect(bx+9,by,4,8)}}continue}")
+
 # ---- the Bay 48 fund: 2% of every fee paid goes into a fund; the sealed bay on floor 10 is unlocked in 1 block out of 20;
 # whoever carries its strongbox out takes the fund. Door values are 2 points lower to pay for it (base.json).
 rep("salt:typeof s.salt==='string'&&/^[0-9a-f]{16}$/.test(s.salt)?s.salt:null};","salt:typeof s.salt==='string'&&/^[0-9a-f]{16}$/.test(s.salt)?s.salt:null,fund:Number.isFinite(s.fund)?clamp(s.fund,0,1e9):0};")

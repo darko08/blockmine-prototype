@@ -220,7 +220,7 @@ const LIFTX=28, RIDE=50, HOIST=4;   // freight hoist: bottom floor only, far end
 const LEND=l=>l===LV-1?96:160;   // left end of a floor that guards can see into and reach: the stair door, except on the bottom floor, where the hoist end is open
 const GEND=176;
 // shown on the title and on the board, so anyone can tell which build they are playing. Change it with every release.
-const BUILD='Shaft build 13 Dec 2026 b · no guards';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
+const BUILD='Shaft build 13 Dec 2026 c · no guards';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const mix=(c1,c2,t)=>{const a=parseInt(c1.slice(1),16),b=parseInt(c2.slice(1),16);const r=Math.round(lerp(a>>16,b>>16,t)),g=Math.round(lerp(a>>8&255,b>>8&255,t)),bl=Math.round(lerp(a&255,b&255,t));return `rgb(${r},${g},${bl})`};
@@ -788,9 +788,9 @@ function drawVault(c,v){
  const f=floorY(v.lvl),cy=f-92,x=v.x,r=74;
  if(v.oa>.02){
   // interior
-  if(ART.inside){c.drawImage(ART.inside,x-88,cy-90,176,178);c.fillStyle=`rgba(0,0,0,${(v.left?((4-v.left)/4*.62):.95).toFixed(2)})`;c.fillRect(x-88,cy-90,176,178);if(v.lvl<LV-1&&v.left){c.fillStyle='rgba(40,120,70,.5)';c.fillRect(x-88,cy-90,176,178)}if(!v.left){c.fillStyle='rgba(28,24,18,.9)';for(let sy=cy-48;sy<cy+60;sy+=42)c.fillRect(x-80,sy,160,3)}}else{
-  let ig=c.createLinearGradient(0,cy-90,0,cy+88);ig.addColorStop(0,'#3a2a10');ig.addColorStop(1,'#1a1208');c.fillStyle=ig;c.fillRect(x-88,cy-90,176,178);
-  for(let s=0;s<3;s++){const sy=cy-50+s*42;c.fillStyle='#4a3a20';c.fillRect(x-80,sy,160,4);
+  if(ART.inside&&v.lvl===LV-1){c.drawImage(ART.inside,x-88,cy-90,176,178);c.fillStyle=`rgba(0,0,0,${(v.left?((4-v.left)/4*.62):.95).toFixed(2)})`;c.fillRect(x-88,cy-90,176,178);if(!v.left){c.fillStyle='rgba(28,24,18,.9)';for(let sy=cy-48;sy<cy+60;sy+=42)c.fillRect(x-80,sy,160,3)}}else{
+  const cash=v.lvl<LV-1;let ig=c.createLinearGradient(0,cy-90,0,cy+88);ig.addColorStop(0,cash?'#2a302c':'#3a2a10');ig.addColorStop(1,cash?'#121614':'#1a1208');c.fillStyle=ig;c.fillRect(x-88,cy-90,176,178);
+  for(let s=0;s<3;s++){const sy=cy-50+s*42;c.fillStyle=cash?'#4a504c':'#4a3a20';c.fillRect(x-80,sy,160,4);if(cash){const n=Math.max(0,Math.min(6,Math.round(v.left*1.5-s)));for(let b=0;b<n;b++){const bx=x-74+b*25;for(let h=0;h<3;h++){const by=sy-9-h*9;c.fillStyle=h%2?'#a9c79a':'#bcd6a8';c.fillRect(bx,by,22,8);c.fillStyle='rgba(40,70,40,.55)';c.fillRect(bx,by+7,22,1);c.fillStyle='#e9dfc4';c.fillRect(bx+9,by,4,8)}}continue}
    const n=Math.max(0,Math.min(6,Math.round(v.left*1.5-s)));for(let b=0;b<n;b++){let gg=c.createLinearGradient(0,sy-12,0,sy);gg.addColorStop(0,'#ffe08a');gg.addColorStop(1,'#a8701a');c.fillStyle=gg;c.fillRect(x-72+b*24,sy-11,20,11)}}
   c.fillStyle='#2b2418';c.fillRect(x-80,cy+60,40,28);c.fillRect(x+30,cy+66,44,22);}
   // swung door seen edge-on
