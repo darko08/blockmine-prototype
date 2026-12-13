@@ -1,0 +1,14 @@
+A one charge 300, door 648 | B thick door two charges 600, door 1311
+A gets out 42% back per 100: 91.5 win +348 loss -300
+   10 runs from 3,000 points: ahead 43%, broke before the end 0%, average end 2753, best 1 in 20 ends above 4523
+   30 runs from 3,000 points: ahead 36%, broke before the end 19%, average end 2286, best 1 in 20 ends above 5074
+B gets out 42% back per 100: 91.5 win +711 loss -600
+   10 runs from 3,000 points: ahead 41%, broke before the end 23%, average end 2504, best 1 in 20 ends above 6130
+   30 runs from 3,000 points: ahead 30%, broke before the end 59%, average end 1961, best 1 in 20 ends above 7320
+Bay 48 prize, 2% of every run fee, bay opens 1 block in 20, a quarter of runs go to floor 10
+    3 players: average prize   2842 (median   2076), taken about every 10.0 hours
+   10 players: average prize   7783 (median   6162), taken about every 8.2 hours
+   30 players: average prize  22713 (median  17994), taken about every 8.0 hours
+  100 players: average prize  74271 (median  59748), taken about every 7.8 hours
+  10 players, slice 2%, 1 block in 50: average prize 19919, every 21.0 hours
+  10 players, slice 3%, 1 block in 20: average prize 11881, every 8.4 hours
