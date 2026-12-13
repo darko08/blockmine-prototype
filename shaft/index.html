@@ -142,7 +142,7 @@ kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-rad
  <ul>
   <li>Climb down from the street, drill a vault, fill your bag and get back out. A run costs 300 points for each drill charge you take. Charges you don't use are paid back when you get out, except the first.</li>
   <li>Each vault door takes one drill charge. Floors 1 to 9 hold cash, 4 bundles a door. Deeper floors hold more, but the way back is longer.</li>
-  <li>Floor 10 holds gold: 4 bars a door, worth far more than any cash, and 7.5 kg each. Four bars fill the bag and you climb at about half speed. Walk away from the door to stop taking bars.</li>
+  <li>Floor 10 holds gold: 4 bars a door, the richest doors in the Clearing, and 7.5 kg each. Four bars fill the bag and you climb at about half speed. Walk away from the door to stop taking bars.</li>
   <li>2% of every run fee goes into the Bay 48 fund, shown on the board. Bay 48 is the sealed door in the middle of floor 10. About 1 block in 20 it is unlocked, and nothing tells you until you stand in front of it. Carry its strongbox (2 kg) to the street and the whole fund is yours.</li>
   <li>The number over a door is what that vault holds right now. You can read it standing at the door. A <b>~</b> in front means the vault is still filling.</li>
  </ul>
@@ -221,7 +221,7 @@ const LIFTX=28, RIDE=50, HOIST=4;   // freight hoist: bottom floor only, far end
 const LEND=l=>l===LV-1?96:160;   // left end of a floor that guards can see into and reach: the stair door, except on the bottom floor, where the hoist end is open
 const GEND=176;
 // shown on the title and on the board, so anyone can tell which build they are playing. Change it with every release.
-const BUILD='Shaft build 13 Dec 2026 d · no guards';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
+const BUILD='Shaft build 13 Dec 2026 e · no guards';   // how close to the end of a floor a guard on a chase or a search can come (the stair door is at 160)
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const mix=(c1,c2,t)=>{const a=parseInt(c1.slice(1),16),b=parseInt(c2.slice(1),16);const r=Math.round(lerp(a>>16,b>>16,t)),g=Math.round(lerp(a>>8&255,b>>8&255,t)),bl=Math.round(lerp(a&255,b&255,t));return `rgb(${r},${g},${bl})`};
@@ -450,7 +450,7 @@ function endRun(kind){
  const T2={out:'OUT',empty:'OUT',caught:'CAUGHT',sealed:'SEALED IN',void:'TOO LATE'}[kind];$('rL').textContent=kind==='void'?'YOU NEVER WENT DOWN':P.deep<1?'YOU NEVER LEFT THE LADDER':'DEEPEST · FLOOR '+P.deep;
  $('rT').textContent=T2;$('rT').style.color=kind==='out'?'#e3a845':kind==='empty'||kind==='void'?'#d8dde3':'#d9473b';
  $('rS').textContent=kind==='out'?`Haul ${haul.toLocaleString()} · run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net>0?'+':''}${net.toLocaleString()}`:kind==='void'?`The bell rang before you went down · run cost ${runCost} returned`:kind==='empty'?`Run cost ${runCost}${refund?' · unused charges back +'+refund:''} · net ${net}`:`Run cost ${runCost} lost${P.val?' · '+P.val.toLocaleString()+' left below':''}`;
- if(prize)$('rS').textContent+=` · that includes the Bay 48 fund, ${prize.toLocaleString()}`;if(cut)$('rS').textContent+=` · the hoist operator took 35%, ${cut.toLocaleString()}`;const fl=FLAVOR[kind];$('rF').textContent=(kind==='out'&&net<0&&P.deep<=1&&save.runs<=5)?'One door on the first floor rarely covers the run. Deeper doors hold more, and extra drill charges open more of them.':fl[Math.random()*fl.length|0];
+ if(prize)$('rS').textContent+=` · that includes the Bay 48 fund, ${prize.toLocaleString()}`;if(cut)$('rS').textContent+=` · the hoist operator took 35%, ${cut.toLocaleString()}`;const fl=FLAVOR[kind];$('rF').textContent=(kind==='out'&&net<0&&P.deep<=1&&save.runs<=5)?'This run cost more than it brought up. Deeper doors hold more, and extra drill charges open more of them.':fl[Math.random()*fl.length|0];
  if(kind==='caught')sfx.caught();
  show('result');
 }
@@ -486,7 +486,7 @@ $('bGo').onclick=()=>{auInit();const s=readSave();if(s&&mode==='board'){save.pts
 
 // ---------- input ----------
 const KM={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyE:'act',Space:'act',KeyQ:'drop'};
-addEventListener('keydown',e=>{auInit();const k=KM[e.code];if(k){keys[k]=true;if(mode==='run')e.preventDefault()}if(e.repeat)return;if(e.code==='KeyL')toggleLamp();if(e.code==='KeyC')keys.close=true;if(e.code==='KeyM')$('mute').onclick();
+addEventListener('keydown',e=>{auInit();const k=KM[e.code];if(k){keys[k]=true;if(mode==='run')e.preventDefault()}if(e.repeat)return;if(e.code==='KeyL')toggleLamp();if(e.code==='KeyM')$('mute').onclick();
  // Enter or Space moves on from the result card and starts the run from the board (a focused button already does this by itself)
  if((e.code==='Enter'||e.code==='Space')&&!(e.target&&e.target.tagName==='BUTTON')){if(mode==='result'){e.preventDefault();if(Date.now()-resultAt>900)$('rGo').click()}else if(mode==='board'&&!$('board').hidden){e.preventDefault();$('bGo').click()}}});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=false});
@@ -520,7 +520,7 @@ function update(dt){
  if(mode==='run'&&P){loadRadio();radioT-=dt;if(radioT<=0){radioT=R(16,34);let best=null,bd=1300;for(const g of guards){if(g.lvl!==P.lvl||g.st!=='patrol')continue;const d=Math.abs(g.x-P.x);if(d<bd){bd=d;best=g}}
    if(best&&radio(clamp(1-bd/1300,.12,1)))float(best.x,floorY(best.lvl)-112,'kssht…','rgba(200,208,216,.7)')}}
  if(!useLive()&&T>=nextBell&&sealing<=0){scheduleBell();ringBell()}
- if(sealing>0){sealing-=dt;doorClose=clamp((3-sealing)/2.4,0,1);hatch=clamp((3-sealing)/3,0,1);
+ if(sealing>0){sealing-=dt;doorClose=clamp((3-sealing)/2.85,0,1);hatch=clamp((3-sealing)/3,0,1);if(mode==='run'&&P&&P.st!=='out')say(P.st==='lift'?'THE BELL · the hoist has stopped':P.st==='climb'&&P.seg===0?'THE BELL · keep climbing, you are on the street ladder':'THE BELL · get onto the street ladder within '+sealing.toFixed(1)+' s or be sealed in',.2);
   if(sealing<=0){sealing=0;if(mode==='run'&&P.st!=='out'){const lastLadder=P.st==='climb'&&P.seg===0;endRun(lastLadder?((P.down||P.peek)?'out':'void'):'sealed')}setTimeout(()=>{if(sealing<=0){doorClose=0;hatch=0}},400)}}
  shake=Math.max(0,shake-dt*12);
  // guards
@@ -621,7 +621,7 @@ function updPlayer(dt){
  }else{
   const f=floorY(P.lvl);P.y=f;P.down=true;if(P.lvl+1>P.deep){P.deep=P.lvl+1;if(save.pending){save.pending.d=P.deep;persist()}}
   const upX=segX(P.lvl),dnX=P.lvl<LV-1?segX(P.lvl+1):null,gt=dnX!==null?gates[P.lvl+1]:null;
-  if(U&&!A&&Math.abs(P.x-upX)<90){if(doorClose>.75&&P.lvl!==0){say('The fire door is shut',.4)}else{P.st='climb';P.seg=P.lvl;P.x=upX;P.crouch=false;return}}
+  if(U&&!A&&Math.abs(P.x-upX)<90){if(sealing>0&&sealing<.3&&P.lvl!==0){say('The fire door is shut',.4)}else{P.st='climb';P.seg=P.lvl;P.x=upX;P.crouch=false;return}}
   if(D&&!A&&dnX!==null&&Math.abs(P.x-dnX)<90){if(!gt.open)say(`Gate to floor ${P.lvl+2} is locked · hold E to pick it`,.3);else{P.st='climb';P.seg=P.lvl+1;P.x=dnX;P.y=floorY(P.lvl);P.crouch=false;return}}
   if(U&&Math.abs(P.x-upX)>=90&&!inAlcove(P.x))say(`The way up is at the ${upX<WW/2?'left':'right'} end of this floor`,.4);
   if(dnX!==null&&Math.abs(P.x-dnX)<90&&!gt.open){if(A){act=true;gt.p+=dt/(P.lamp?2:3);P.prog=[gt.p,'LOCK'];say(`Picking the lock… ${Math.min(100,Math.round(gt.p*100))}%${P.lamp?'':' · slow in the dark'}`,.2);P.pickT=T;if(!AU.pick&&AU.smp.pick)AU.pick=loopS('pick',.55);P.pickK-=dt;if(P.pickK<=0){P.pickK=1;noise(P.lvl,P.x,200);tone('square',R(1800,2400),1500,.05,.03)}if(gt.p>=1){gt.open=true;P.done=[T,'GATE OPEN ✓'];sfx.grind(.8);float(dnX,floorY(P.lvl)-120,'gate open','#e3a845')}}else if(!D)say(`Gate down to floor ${P.lvl+2} · hold E to pick the lock · ${Math.round(gt.p*100)}%`,.2)}
@@ -664,7 +664,7 @@ function updPlayer(dt){
   if(mv){keys.close=false;P.auto=null}
   if(mv&&!act){
    P.crouch=false;P.face=mv;const sp=(S?70:165)*k;let nx=P.x+mv*sp*dt;
-   const fd=doorX(P.lvl);if(doorClose>.75&&((P.x>=fd&&nx<fd)||(P.x<=fd&&nx>fd))){nx=P.x;say('The fire door is shut',.3)}
+   const fd=doorX(P.lvl);if(sealing>0&&sealing<.3&&((P.x>=fd&&nx<fd)||(P.x<=fd&&nx>fd))){nx=P.x;say('The fire door is shut',.3)}
    P.x=clamp(nx,CORR0,CORR1);P.ph+=dt*sp/24;
    P.stepK-=dt*sp/38;if(P.stepK<=0){P.stepK=1;sfx.step(S);if(!S)noise(P.lvl,P.x,P.kg>12?180:120)}
   }
@@ -815,10 +815,10 @@ function drawTicker(c,v){
  if(v.oa>.02)return;const x=v.x,y=floorY(v.lvl)-92-74-12;
  // a number can be read only during a run, with the lamp on, standing at that door; from anywhere else, and on the board before a run, it is a faint glow with no digits (the sealed door keeps its label outside a run)
  if(!(mode==='run'&&P&&P.lamp&&P.lvl===v.lvl&&Math.abs(P.x-v.x)<110)&&!(v.nine&&mode!=='run')){const k=.22+.06*Math.sin(T*2+v.dig);c.fillStyle=v.nine?`rgba(220,70,70,${k})`:`rgba(61,220,132,${k})`;c.fillRect(x-15,y-9,30,7);c.fillStyle=v.nine?'rgba(220,70,70,.07)':'rgba(61,220,132,.07)';c.fillRect(x-23,y-14,46,17);return}
- const t=v.nine?(shift&&shift.prize&&!(P&&P.prize)?'UNLOCKED':'SEALED'):v.broken&&!v.left?'EMPTY':(fillNow()<1?'~ ':'')+(Math.round(vv(v)/4)*v.left).toLocaleString();
+ const t=v.nine?(mode==='run'&&shift&&shift.prize&&!(P&&P.prize)?'UNLOCKED':'SEALED'):v.broken&&!v.left?'EMPTY':(fillNow()<1?'~ ':'')+(Math.round(vv(v)/4)*v.left).toLocaleString();
  c.font='700 19px "Barlow Condensed",monospace';c.textAlign='center';const w=c.measureText(t).width+18;
- c.fillStyle='rgba(4,8,6,.88)';c.fillRect(x-w/2,y-17,w,23);c.strokeStyle=v.nine?'rgba(200,60,60,.6)':'rgba(61,220,132,.55)';c.lineWidth=1;c.strokeRect(x-w/2+.5,y-16.5,w-1,22);
- c.fillStyle=v.nine?'#ff6a6a':'#5cf29a';c.fillText(t,x,y);c.textAlign='left';
+ c.fillStyle='rgba(4,8,6,.88)';c.fillRect(x-w/2,y-17,w,23);const un=t==='UNLOCKED';c.strokeStyle=un?'rgba(227,168,69,.8)':v.nine?'rgba(200,60,60,.6)':'rgba(61,220,132,.55)';c.lineWidth=1;c.strokeRect(x-w/2+.5,y-16.5,w-1,22);
+ c.fillStyle=un?'#ffd36b':v.nine?'#ff6a6a':'#5cf29a';c.fillText(t,x,y);c.textAlign='left';
 }
 function drawFireDoors(c){
  for(let i=0;i<LV;i++){const cc=ceilY(i),f=floorY(i),dx=doorX(i);const h=(f-cc)*doorClose;if(h<=0)continue;
