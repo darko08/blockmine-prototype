@@ -93,6 +93,15 @@ A single-player practice mine timed by the real Bitcoin chain. One web page, Pha
 
 - End-to-end test `tests/vault_e2e.py` (Playwright, runs against the live page in Fast practice mode): out with loot and refund of an unused charge, door pays its label, robbed vault stays empty next run and after reload, caught loses exactly the fee, bell seals a deep runner, 3 s grace on the last ladder, a new bell refills robbed vaults, a broke player can't start, hiding in an alcove works. It found one bug, fixed: in Fast practice mode the shift stayed tied to the live Bitcoin block, so practice bells didn't refill robbed vaults or change guard routes; practice now uses its own seed that changes at every practice bell.
 
+## BLOCK LINE (`/blockline/`)
+
+A train tycoon on the live Bitcoin mempool (first playable build, 13 Dec 2026). Every passenger at Mempool Central is a waiting transaction; trains carry them to three stations (near, middle, far) and a trip still running when the next real block arrives earns nothing. The bank lends the first train and a café; the player buys trains, wagons (standard, first class), new lines, a restaurant, research, cleaners and mechanics, sets the ticket price, and competes with computer-run rival lines for passengers.
+
+- Rules and prices come from `sim/blockline/sim10.py` (fixed map, 12 trains per line shared with rivals, ageing, breakdowns, dirt and appeal, ticket-price elasticity 3, daily profit tax 40%, bank lends up to half of company worth, bankrupt above 80% of worth + 36,000). Two settings from the four-week search: Normal (interest 0.08% a block, fares 1.75x) and Hard (0.12%, 1.45x).
+- In the game passengers arrive through the block and trains wait for them, so the same careful player earned about 20% less per block than in the simulation. Game fares are therefore 1.1x (Normal) and 1.05x (Hard) the simulation's; with those, 40 four-week games of a careful player on Hard survived 78% (simulation: 75%), and Normal 97% (simulation: 99%). Measured with `/home/claude/work/t_bl_econ.py`-style headless play of the real page.
+- Live mode reads blocks from mempool.space (height every 20 s, fee level = the block's total fees / median of recent blocks, capped at 3x). Practice mode uses simulated blocks and can run at x1, x4, x10. The game only runs while the page is open.
+- Not done yet: art (placeholder drawing; the screen plan and GPU prompt are in the BLOCK LINE design doc), menu items, vending machines, station items, the other locomotive and wagon types, contracts, buying out rivals.
+
 ## Vault Hours, shaft version (`/shaft/`)
 
 The same game with no guards and no hoist, built to play like the mine: the bell is the only thing that can stop a run. Story: the Clearing let its night guards go in the same cuts that took Marek, and the building guards itself with the bell. It has its own save, so it does not touch the guard version.
